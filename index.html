@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f8f6">
+  <title>Ellodi's Food & Symptom Tracker</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">CARE JOURNAL</p>
+        <h1>Ellodi's tracker</h1>
+        <p class="subhead">Food · reactions · bowel movements · medications</p>
+      </div>
+      <div class="top-actions">
+        <button class="button button-quiet" id="exportJsonBtn" type="button">Backup data</button>
+        <button class="button button-quiet" id="importJsonBtn" type="button">Restore</button>
+        <button class="button button-primary" id="addEntryTop" type="button">＋ Add entry</button>
+      </div>
+    </header>
+
+    <nav class="main-nav" aria-label="Main navigation">
+      <button class="nav-tab active" data-tab="overview">Overview</button>
+      <button class="nav-tab" data-tab="food">Food & feeds</button>
+      <button class="nav-tab" data-tab="library">Food library</button>
+      <button class="nav-tab" data-tab="reactions">Reactions</button>
+      <button class="nav-tab" data-tab="bowel">Bowel movements</button>
+      <button class="nav-tab" data-tab="medications">Medications</button>
+      <button class="nav-tab" data-tab="doctor">Doctor report</button>
+    </nav>
+
+    <main>
+      <section class="toolbar">
+        <div class="period-switch" role="group" aria-label="Time range">
+          <button class="period-button active" data-period="day">Day</button>
+          <button class="period-button" data-period="week">Week</button>
+          <button class="period-button" data-period="month">Month</button>
+        </div>
+        <div class="date-controls">
+          <button class="icon-button" id="prevPeriod" aria-label="Previous period">‹</button>
+          <label class="date-label" for="anchorDate">Showing</label>
+          <input id="anchorDate" type="date">
+          <button class="icon-button" id="nextPeriod" aria-label="Next period">›</button>
+          <button class="button button-quiet button-today" id="todayBtn">Today</button>
+        </div>
+      </section>
+
+      <section class="page active" id="page-overview">
+        <div class="welcome-row">
+          <div>
+            <p class="eyebrow" id="rangeEyebrow">YOUR JOURNAL</p>
+            <h2 id="rangeTitle">Today at a glance</h2>
+            <p class="muted" id="rangeSubtitle">A clear snapshot of Ellodi's day.</p>
+          </div>
+          <button class="button button-primary" id="addEntryOverview">＋ Log something</button>
+        </div>
+        <div class="stat-grid">
+          <article class="stat-card"><span class="stat-label">Food & feeds</span><strong id="foodCount">0</strong><span class="stat-note">logged entries</span></article>
+          <article class="stat-card stat-alert"><span class="stat-label">Reactions</span><strong id="reactionCount">0</strong><span class="stat-note">logged episodes</span></article>
+          <article class="stat-card"><span class="stat-label">Bowel movements</span><strong id="bmCount">0</strong><span class="stat-note">logged entries</span></article>
+          <article class="stat-card"><span class="stat-label">Medication doses</span><strong id="medCount">0</strong><span class="stat-note">logged doses</span></article>
+        </div>
+        <div class="content-grid">
+          <section class="panel">
+            <div class="panel-heading"><div><p class="eyebrow">CHRONOLOGICAL VIEW</p><h3>Recent activity</h3></div><span class="soft-tag" id="activityRange">Today</span></div>
+            <div id="activityList" class="activity-list empty-state">Nothing logged in this period yet.</div>
+          </section>
+          <aside class="panel quick-panel">
+            <p class="eyebrow">QUICK LOG</p><h3>What would you like to add?</h3>
+            <button class="quick-action" data-open-type="food"><span class="quick-icon peach">＋</span><span><b>Food or feed</b><small>Food, milk, amount and notes</small></span><span class="arrow">›</span></button>
+            <button class="quick-action" data-open-type="reaction"><span class="quick-icon rose">!</span><span><b>Reaction or symptom</b><small>Timing, symptoms and severity</small></span><span class="arrow">›</span></button>
+            <button class="quick-action" data-open-type="bm"><span class="quick-icon mint">↗</span><span><b>Bowel movement</b><small>Color, consistency and mucus</small></span><span class="arrow">›</span></button>
+            <button class="quick-action" data-open-type="med"><span class="quick-icon lavender">＋</span><span><b>Medication</b><small>Medicine, dose and time given</small></span><span class="arrow">›</span></button>
+          </aside>
+        </div>
+        <section class="panel">
+          <div class="panel-heading"><div><p class="eyebrow">KEEP IT FINDABLE</p><h3>Find an entry fast</h3></div></div>
+          <div class="search-row"><input id="globalSearch" type="search" placeholder="Search foods, symptoms, notes, medicines, dates…"><span class="muted" id="searchCount"></span></div>
+          <div id="searchResults" class="search-results"><p class="muted">Search all saved entries, not just the selected date range.</p></div>
+        </section>
+      </section>
+
+      <section class="page" id="page-food">
+        <div class="section-title"><div><p class="eyebrow">INTAKE HISTORY</p><h2>Food & feeds</h2><p class="muted">Record what Ellodi had, how much, and any context.</p></div><button class="button button-primary" data-open-type="food">＋ Add food / feed</button></div>
+        <div id="foodList" class="record-list"></div>
+      </section>
+      <section class="page" id="page-library">
+        <div class="section-title"><div><p class="eyebrow">FOOD TOLERANCE DATABASE</p><h2>Food library</h2><p class="muted">Keep each food's introduction and tolerance status easy to find.</p></div><button class="button button-primary" id="addLibraryFood">＋ Add food</button></div>
+        <div class="library-summary" id="librarySummary"></div>
+        <div class="search-row library-search"><input id="librarySearch" type="search" placeholder="Find a food…"><span class="muted" id="libraryCount"></span></div>
+        <div id="foodLibraryList" class="record-list"></div>
+      </section>
+      <section class="page" id="page-reactions">
+        <div class="section-title"><div><p class="eyebrow">SYMPTOM TIMELINE</p><h2>Reactions & symptoms</h2><p class="muted">Capture exact timing and the sequence of symptoms for appointments.</p></div><button class="button button-primary" data-open-type="reaction">＋ Log reaction</button></div>
+        <div class="notice"><b>Helpful for the care team:</b> record when the suspected trigger was eaten, when symptoms began, the order of symptoms, duration, and how Ellodi looked or behaved.</div>
+        <div id="reactionList" class="record-list"></div>
+      </section>
+      <section class="page" id="page-bowel">
+        <div class="section-title"><div><p class="eyebrow">STOOL LOG</p><h2>Bowel movements</h2><p class="muted">Track time, color, consistency, mucus and other observations.</p></div><button class="button button-primary" data-open-type="bm">＋ Log BM</button></div>
+        <div id="bmList" class="record-list"></div>
+      </section>
+      <section class="page" id="page-medications">
+        <div class="section-title"><div><p class="eyebrow">MEDICATION LOG</p><h2>Medications</h2><p class="muted">Record each dose as given; keep prescribed instructions in the notes.</p></div><button class="button button-primary" data-open-type="med">＋ Log dose</button></div>
+        <div id="medList" class="record-list"></div>
+      </section>
+      <section class="page" id="page-doctor">
+        <div class="section-title"><div><p class="eyebrow">APPOINTMENT-READY</p><h2>Doctor report</h2><p class="muted">Create a focused summary for a selected date range.</p></div></div>
+        <div class="panel report-controls">
+          <div class="field-grid">
+            <label>From<input type="date" id="reportFrom"></label>
+            <label>Through<input type="date" id="reportTo"></label>
+            <label class="full-field">Search within report<input id="reportSearch" type="search" placeholder="Optional: food, symptom, medicine…"></label>
+          </div>
+          <div class="report-actions"><button class="button button-primary" id="generateReport">Generate report</button><button class="button button-secondary" id="printReport">Print / Save PDF</button><button class="button button-secondary" id="exportCsv">Export CSV</button></div>
+          <p class="small muted">The report includes exact dates and times. Use your browser's print dialog to save or print it.</p>
+        </div>
+        <div id="doctorReport" class="report-output"><div class="empty-state">Choose a date range and generate a report.</div></div>
+      </section>
+    </main>
+    <footer><span>Ellodi's private care journal</span><span>Saved in this browser on this device</span></footer>
+  </div>
+
+  <dialog id="entryDialog" class="entry-dialog">
+    <form id="entryForm" method="dialog">
+      <div class="dialog-heading"><div><p class="eyebrow" id="formEyebrow">NEW ENTRY</p><h2 id="formTitle">Add an entry</h2></div><button type="button" class="icon-button close-dialog" aria-label="Close">×</button></div>
+      <input type="hidden" id="entryId">
+      <input type="hidden" id="entryType">
+      <div class="field-grid">
+        <label>Date<input type="date" id="entryDate" required></label>
+        <label>Time<input type="time" id="entryTime" required></label>
+        <div id="dynamicFields" class="full-field"></div>
+        <label class="full-field">Notes / details<textarea id="entryNotes" rows="3" placeholder="Anything else you want to remember…"></textarea></label>
+      </div>
+      <div class="dialog-footer"><button type="button" class="button button-quiet" id="cancelEntry">Cancel</button><button type="submit" class="button button-primary">Save entry</button></div>
+    </form>
+  </dialog>
+  <dialog id="foodDialog" class="entry-dialog">
+    <form id="foodForm" method="dialog">
+      <div class="dialog-heading"><div><p class="eyebrow">FOOD TOLERANCE</p><h2 id="foodDialogTitle">Add a food</h2></div><button type="button" class="icon-button" id="closeFoodDialog" aria-label="Close">×</button></div>
+      <input type="hidden" id="libraryFoodId">
+      <div class="field-grid">
+        <label class="full-field">Food name<input id="libraryFoodName" required placeholder="e.g. pear"></label>
+        <label>Status<select id="libraryFoodStatus"><option value="untested">Untested</option><option value="introduced">Introduced</option><option value="tolerated">Tolerated</option><option value="suspected">Suspected trigger</option><option value="confirmed">Confirmed trigger</option></select></label>
+        <label>Date first introduced<input id="libraryFoodDate" type="date"></label>
+        <label class="full-field">Notes<textarea id="libraryFoodNotes" rows="3" placeholder="Preparation, amount tried, number of exposures, symptoms or clinician guidance…"></textarea></label>
+      </div>
+      <div class="dialog-footer"><button type="button" class="button button-quiet" id="cancelFoodDialog">Cancel</button><button type="submit" class="button button-primary">Save food</button></div>
+    </form>
+  </dialog>
+  <input type="file" id="importFile" accept="application/json,.json" hidden>
+  <script src="app.js"></script>
+</body>
+</html>
