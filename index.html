@@ -26,6 +26,7 @@
       <button class="nav-tab active" data-tab="overview">Overview</button>
       <button class="nav-tab" data-tab="food">Food & feeds</button>
       <button class="nav-tab" data-tab="library">Food library</button>
+      <button class="nav-tab" data-tab="planner">Weekly planner</button>
       <button class="nav-tab" data-tab="reactions">Reactions</button>
       <button class="nav-tab" data-tab="bowel">Bowel movements</button>
       <button class="nav-tab" data-tab="medications">Medications</button>
@@ -92,6 +93,20 @@
         <div class="library-summary" id="librarySummary"></div>
         <div class="search-row library-search"><input id="librarySearch" type="search" placeholder="Find a food…"><span class="muted" id="libraryCount"></span></div>
         <div id="foodLibraryList" class="record-list"></div>
+      </section>
+      <section class="page" id="page-planner">
+        <div class="section-title"><div><p class="eyebrow">PLAN · INTRODUCE · OBSERVE</p><h2>Weekly food trial planner</h2><p class="muted">Plan food trials, review published risk groupings, and record Ellodi's individual outcomes separately.</p></div></div>
+        <div class="notice"><b>Important:</b> Research categories describe reported trigger patterns, not the chance Ellodi personally will react. They do not establish that a food is safe. Follow Ellodi's GI/allergy team's introduction guidance.</div>
+        <div class="planner-toolbar panel">
+          <label>Week of<input type="date" id="plannerWeek"></label>
+          <div class="planner-add"><label>Food<input id="planFoodName" list="knownFoods" placeholder="Choose or type a food"></label><datalist id="knownFoods"></datalist><label>Planned day<input type="date" id="planFoodDate"></label><button class="button button-primary" id="addPlannedFood" type="button">＋ Add to week</button></div>
+        </div>
+        <div id="weeklySchedule" class="weekly-schedule"></div>
+        <div class="panel planner-library-panel"><div class="panel-heading"><div><p class="eyebrow">RESEARCH REFERENCE</p><h3>FPIES food-risk reference lists</h3></div><span class="soft-tag">Editable by family</span></div>
+          <p class="small muted">Starter groupings adapted from the 2025 FAST FPIES food-introduction presentation (Groetch et al., 2025). Evidence is evolving and lists are not universal clinical risk scores. Source links are included below.</p>
+          <div id="riskLists" class="risk-grid"></div>
+          <div class="source-note"><b>Sources:</b> <a href="https://fastoit.org/wp-content/uploads/2025/06/20_final_21jun2025_fpies-fast-talk-1.pdf" target="_blank" rel="noopener">FAST 2025 – Weaning Following an FPIES Diagnosis</a> · <a href="https://pubmed.ncbi.nlm.nih.gov/39071726/" target="_blank" rel="noopener">2024 multicenter trigger co-association study</a> · <a href="https://doh.wa.gov/sites/default/files/2024-07/Non-DOH-141157-FoodIntroductionFPIES.pdf" target="_blank" rel="noopener">Washington State FPIES food introduction guide</a>.</div>
+        </div>
       </section>
       <section class="page" id="page-reactions">
         <div class="section-title"><div><p class="eyebrow">SYMPTOM TIMELINE</p><h2>Reactions & symptoms</h2><p class="muted">Capture exact timing and the sequence of symptoms for appointments.</p></div><button class="button button-primary" data-open-type="reaction">＋ Log reaction</button></div>

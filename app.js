@@ -5,13 +5,23 @@
   const today = () => { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
   let entries = loadEntries();
   let foods = loadFoods();
+  let plannedTrials = loadPlans();
   let period = "day";
   let anchor = today();
   let activeTab = "overview";
 
   function loadEntries(){ try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); } catch { return []; } }
-  function loadFoods(){ try { return JSON.parse(localStorage.getItem("ellodi-food-library-v1") || "[]"); } catch { return []; } }
-  function saveFoods(){ localStorage.setItem("ellodi-food-library-v1", JSON.stringify(foods)); renderFoodLibrary(); }
+  function loadFoods(){ try { const v=JSON.parse(localStorage.getItem("ellodi-food-library-v1") || "[]"); return Array.isArray(v)?v:[]; } catch { return []; } }
+  function loadPlans(){ try { return JSON.parse(localStorage.getItem("ellodi-weekly-plans-v1") || "[]"); } catch { return []; } }
+  const researchSource = "FAST 2025 – Weaning Following an FPIES Diagnosis (Groetch et al., 2025)";
+  const starterRiskFoods = [
+    ...["Lamb","Beef","Pork","Bison","Tree nuts","Seeds","Quinoa","Millet","Amaranth","Broccoli","Cauliflower","Parsnip","Turnip","Beet","Spinach","Zucchini","Tomato","Blueberries","Plum","Raspberries","Grape","Strawberry","Watermelon"].map(name=>({name,risk:"low"})),
+    ...["Peanut","Wheat","Corn"].map(name=>({name,risk:"moderate"})),
+    ...["Cow's milk","Goat milk","Sheep milk","Soy","Pea milk","Oat milk","Rice milk","Fish","Poultry (chicken, turkey)","Egg","Rice","Oats","Green pea","Sweet potato","Avocado","Banana"].map(name=>({name,risk:"high"}))
+  ];
+  function ensureRiskLibrary(){let changed=false;starterRiskFoods.forEach(seed=>{if(!foods.some(f=>f.name.toLowerCase()===seed.name.toLowerCase())){foods.push({id:uid(),name:seed.name,status:"untested",risk:seed.risk,outcome:"unknown",source:researchSource,sourceDate:"2025",isReference:true});changed=true;}else{const f=foods.find(x=>x.name.toLowerCase()===seed.name.toLowerCase());if(!f.risk){f.risk=seed.risk;f.source=researchSource;f.sourceDate="2025";f.isReference=true;changed=true;}}});if(changed)localStorage.setItem("ellodi-food-library-v1",JSON.stringify(foods));}
+  function saveFoods(){ localStorage.setItem("ellodi-food-library-v1", JSON.stringify(foods)); renderFoodLibrary(); renderPlanner(); }
+  function savePlans(){localStorage.setItem("ellodi-weekly-plans-v1",JSON.stringify(plannedTrials));renderPlanner();}
   function save(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(entries)); renderAll(); }
   function uid(){ return (crypto.randomUUID ? crypto.randomUUID() : Date.now()+"-"+Math.random().toString(16).slice(2)); }
   function esc(v){ return String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
@@ -32,7 +42,7 @@
     if(e.type==="bm")return [e.color&&`Color: ${e.color}`,e.consistency&&`Consistency: ${e.consistency}`,e.mucus&&`Mucus: ${e.mucus}`,e.blood&&`Blood: ${e.blood}`].filter(Boolean).join(" · ");
     return [e.dose&&`Dose: ${e.dose}`,e.route&&`Route: ${e.route}`].filter(Boolean).join(" · ");
   }
-  function renderAll(){renderOverview();renderLists();renderSearch();renderFoodLibrary();$("anchorDate").value=anchor;document.querySelectorAll(".period-button").forEach(b=>b.classList.toggle("active",b.dataset.period===period));}
+  function renderAll(){renderOverview();renderLists();renderSearch();renderFoodLibrary();renderPlanner();$("anchorDate").value=anchor;document.querySelectorAll(".period-button").forEach(b=>b.classList.toggle("active",b.dataset.period===period));}
   function renderOverview(){
     const list=currentEntries(),[a,b]=bounds();
     $("rangeTitle").textContent=period==="day"?"Daily snapshot":period==="week"?"Weekly snapshot":"Monthly snapshot";
@@ -57,7 +67,7 @@
     const query=($("librarySearch").value||"").trim().toLowerCase();
     const shown=foods.filter(f=>(f.name+" "+(f.notes||"")).toLowerCase().includes(query)).sort((a,b)=>a.name.localeCompare(b.name));
     $("libraryCount").textContent=`${shown.length} food${shown.length===1?"":"s"}`;
-    $("foodLibraryList").innerHTML=shown.length?shown.map(f=>`<article class="library-card"><div><h4>${esc(f.name)}</h4><span class="status-pill status-${esc(f.status)}">${esc(foodStatuses[f.status]||"Untested")}</span>${f.date?`<p>First introduced: ${esc(prettyDate(f.date))}</p>`:""}${f.notes?`<p>${esc(f.notes)}</p>`:""}</div><div class="library-actions"><select aria-label="Change status for ${esc(f.name)}" data-food-status="${esc(f.id)}">${Object.entries(foodStatuses).map(([k,v])=>`<option value="${k}" ${f.status===k?"selected":""}>${esc(v)}</option>`).join("")}</select><button class="mini-button" data-food-edit="${esc(f.id)}">Edit</button><button class="mini-button" data-food-delete="${esc(f.id)}">Delete</button></div></article>`).join(""):'<div class="panel empty-state">No foods saved yet. Add foods as you introduce them, or use this library to build a history of foods Ellodi has tried.</div>';
+    $("foodLibraryList").innerHTML=shown.length?shown.map(f=>`<article class="library-card"><div><h4>${esc(f.name)}</h4><span class="status-pill status-${esc(f.status)}">${esc(foodStatuses[f.status]||"Untested")}</span>${f.risk?`<span class="small muted"> · Research group: ${esc(f.risk)}</span>`:""}${f.outcome&&f.outcome!=="unknown"?`<p><span class="outcome-dot outcome-${esc(f.outcome)}"></span>${esc(({green:"No reaction observed",orange:"Uncertain symptoms",red:"Reaction recorded"})[f.outcome]||f.outcome)}</p>`:""}${f.date?`<p>First introduced: ${esc(prettyDate(f.date))}</p>`:""}${f.notes?`<p>${esc(f.notes)}</p>`:""}</div><div class="library-actions"><select aria-label="Change status for ${esc(f.name)}" data-food-status="${esc(f.id)}">${Object.entries(foodStatuses).map(([k,v])=>`<option value="${k}" ${f.status===k?"selected":""}>${esc(v)}</option>`).join("")}</select><button class="mini-button" data-food-edit="${esc(f.id)}">Edit</button><button class="mini-button" data-food-delete="${esc(f.id)}">Delete</button></div></article>`).join(""):'<div class="panel empty-state">No foods saved yet. Add foods as you introduce them, or use this library to build a history of foods Ellodi has tried.</div>';
   }
   function openFoodDialog(food=null){
     $("foodForm").reset();$("libraryFoodId").value=food?.id||"";
@@ -86,6 +96,27 @@
     if(edit){const item=foods.find(f=>f.id===edit.dataset.foodEdit);if(item)openFoodDialog(item);}
     if(del){const item=foods.find(f=>f.id===del.dataset.foodDelete);if(item&&confirm(`Delete ${item.name} from the food library?`)){foods=foods.filter(f=>f.id!==item.id);saveFoods();}}
   });
+
+
+  const riskLabels={low:"Lower risk",moderate:"Moderate risk",high:"Higher risk"};
+  const outcomeLabels={unknown:"Not yet tried",green:"No reaction observed",orange:"Uncertain / unsure",red:"Reaction recorded"};
+  function outcomeFromResponse(response){if(["No symptoms noticed","Tolerated"].includes(response))return "green";if(response==="Possible symptoms")return "orange";if(response==="Symptoms followed")return "red";return "unknown";}
+  function weekDates(start){return Array.from({length:7},(_,i)=>{const d=new Date(start+"T12:00:00");d.setDate(d.getDate()+i);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;});}
+  function renderPlanner(){
+    if(!$("plannerWeek"))return;
+    const selected=$("plannerWeek").value||startOfWeek(today());if(!$("plannerWeek").value)$("plannerWeek").value=selected;
+    const days=weekDates(selected),names=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+    $("weeklySchedule").innerHTML=days.map((date,i)=>{const items=plannedTrials.filter(p=>p.date===date);return `<div class="day-column"><h4>${names[i]}</h4><div class="day-date">${esc(prettyDate(date))}</div>${items.length?items.map(item=>{const f=foods.find(x=>x.id===item.foodId);return `<div class="planned-food ${item.logged?"is-logged":""}"><b>${item.logged?"✓ ":""}${esc(f?.name||item.name)}</b><span class="small muted">${item.logged?"Logged as given · ":"Planned · "}${esc(riskLabels[f?.risk]||"Risk group not set")}</span><select data-plan-outcome="${esc(item.id)}" aria-label="Outcome for ${esc(item.name)}">${Object.entries(outcomeLabels).map(([k,v])=>`<option value="${k}" ${item.outcome===k?"selected":""}>${v}</option>`).join("")}</select><button class="mini-button" data-plan-remove="${esc(item.id)}">Remove</button></div>`;}).join(""):'<p class="small muted">No foods planned</p>'}</div>`;}).join("");
+    const grouped={low:[],moderate:[],high:[]};foods.filter(f=>f.risk).forEach(f=>grouped[f.risk]?.push(f));
+    $("riskLists").innerHTML=Object.entries(grouped).map(([risk,list])=>`<div class="risk-column ${risk}"><h4>${riskLabels[risk]} · ${list.length}</h4>${list.sort((a,b)=>a.name.localeCompare(b.name)).map(f=>`<div class="risk-food"><span><span class="outcome-dot outcome-${esc(f.outcome||"unknown")}"></span>${esc(f.name)}</span><span class="risk-actions"><select data-outcome-change="${esc(f.id)}" aria-label="Observed outcome for ${esc(f.name)}"><option value="unknown" ${(f.outcome||"unknown")==="unknown"?"selected":""}>Not tried</option><option value="green" ${f.outcome==="green"?"selected":""}>No reaction</option><option value="orange" ${f.outcome==="orange"?"selected":""}>Uncertain</option><option value="red" ${f.outcome==="red"?"selected":""}>Reaction</option></select><select data-risk-change="${esc(f.id)}" aria-label="Risk category for ${esc(f.name)}">${Object.entries(riskLabels).map(([k,v])=>`<option value="${k}" ${f.risk===k?"selected":""}>${v}</option>`).join("")}</select></span></div>`).join("")}<form class="risk-add" data-risk-add="${risk}"><input name="food" placeholder="Add food…" aria-label="Add ${riskLabels[risk]} food"><button type="submit">Add</button></form></div>`).join("");
+    $("knownFoods").innerHTML=foods.map(f=>`<option value="${esc(f.name)}">`).join("");
+  }
+  function addPlan(name,date){let food=foods.find(f=>f.name.toLowerCase()===name.toLowerCase());if(!food){food={id:uid(),name,status:"untested",risk:"",outcome:"unknown",isReference:false};foods.push(food);localStorage.setItem("ellodi-food-library-v1",JSON.stringify(foods));}plannedTrials.push({id:uid(),foodId:food.id,name:food.name,date,outcome:"unknown"});savePlans();}
+  $("plannerWeek").value=startOfWeek(today());$("plannerWeek").addEventListener("change",renderPlanner);
+  $("planFoodDate").value=today();$("addPlannedFood").addEventListener("click",()=>{const name=$("planFoodName").value.trim(),date=$("planFoodDate").value;if(!name||!date){alert("Enter a food and planned date.");return;}addPlan(name,date);$("planFoodName").value="";});
+  document.addEventListener("change",ev=>{const risk=ev.target.closest("[data-risk-change]");if(risk){const f=foods.find(x=>x.id===risk.dataset.riskChange);if(f){f.risk=risk.value;f.isReference=false;saveFoods();}}const observed=ev.target.closest("[data-outcome-change]");if(observed){const f=foods.find(x=>x.id===observed.dataset.outcomeChange);if(f){f.outcome=observed.value;saveFoods();}}const out=ev.target.closest("[data-plan-outcome]");if(out){const p=plannedTrials.find(x=>x.id===out.dataset.planOutcome);if(p){p.outcome=out.value;savePlans();}}});
+  document.addEventListener("submit",ev=>{const form=ev.target.closest("[data-risk-add]");if(form){ev.preventDefault();const name=form.elements.food.value.trim();if(!name)return;const risk=form.dataset.risk;let f=foods.find(x=>x.name.toLowerCase()===name.toLowerCase());if(f){f.risk=risk;f.isReference=false;}else foods.push({id:uid(),name,status:"untested",risk,outcome:"unknown",isReference:false});saveFoods();}});
+  document.addEventListener("click",ev=>{const remove=ev.target.closest("[data-plan-remove]");if(remove){plannedTrials=plannedTrials.filter(p=>p.id!==remove.dataset.planRemove);savePlans();}});
 
   const fields={
     food:`<div class="dynamic-grid">
@@ -131,7 +162,7 @@
     $("entryDialog").showModal();
   }
   function readForm(){const type=$("entryType").value;const obj={id:$("entryId").value||uid(),type,date:$("entryDate").value,time:$("entryTime").value,notes:$("entryNotes").value.trim()};$("dynamicFields").querySelectorAll("[name]").forEach(el=>obj[el.name]=el.value.trim());return obj;}
-  $("entryForm").addEventListener("submit",ev=>{ev.preventDefault();const e=readForm();if(!e.date||!e.time)return;const i=entries.findIndex(x=>x.id===e.id);if(i>=0)entries[i]=e;else entries.push(e);$("entryDialog").close();save();});
+  $("entryForm").addEventListener("submit",ev=>{ev.preventDefault();const e=readForm();if(!e.date||!e.time)return;const i=entries.findIndex(x=>x.id===e.id);if(i>=0)entries[i]=e;else entries.push(e);if(e.type==="food"&&e.name){let f=foods.find(x=>x.name.toLowerCase()===e.name.toLowerCase());if(!f){f={id:uid(),name:e.name,status:"introduced",risk:"",outcome:"unknown",isReference:false};foods.push(f);}f.status="introduced";const outcome=outcomeFromResponse(e.response);if(outcome!=="unknown")f.outcome=outcome;f.date=f.date||e.date;localStorage.setItem("ellodi-food-library-v1",JSON.stringify(foods));plannedTrials.forEach(p=>{if(p.foodId===f.id||p.name.toLowerCase()===e.name.toLowerCase()){p.logged=true;if(outcome!=="unknown")p.outcome=outcome;}});localStorage.setItem("ellodi-weekly-plans-v1",JSON.stringify(plannedTrials));}$("entryDialog").close();save();});
   function setTab(tab){activeTab=tab;document.querySelectorAll(".nav-tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+tab));}
   document.querySelectorAll(".nav-tab").forEach(b=>b.addEventListener("click",()=>setTab(b.dataset.tab)));
   document.querySelectorAll("[data-open-type]").forEach(b=>b.addEventListener("click",()=>openForm(b.dataset.openType)));
@@ -169,9 +200,10 @@
   $("reportFrom").value= new Date(Date.now()-6*86400000).toISOString().slice(0,10);$("reportTo").value=today();
   $("exportCsv").addEventListener("click",()=>{const from=$("reportFrom").value,to=$("reportTo").value;if(!from||!to||from>to){alert("Please choose a valid date range.");return;}const list=reportEntries(from,to,$("reportSearch").value.trim());const keys=["date","time","type","name","kind","amount","response","ingredients","symptoms","trigger","onset","severity","duration","sequence","interval","recovery","color","consistency","mucus","blood","discomfort","medName","dose","route","reason","notes"];const csv=[keys.join(","),...list.map(e=>keys.map(k=>`"${String(e[k]??"").replace(/"/g,'""')}"`).join(","))].join("\r\n");download(new Blob([csv],{type:"text/csv;charset=utf-8"}),`ellodi-journal-${from}-to-${to}.csv`);});
   function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);}
-  $("exportJsonBtn").addEventListener("click",()=>download(new Blob([JSON.stringify({app:"Ellodi Care Tracker",version:2,exportedAt:new Date().toISOString(),entries,foods},null,2)],{type:"application/json"}),`ellodi-tracker-backup-${today()}.json`));
+  $("exportJsonBtn").addEventListener("click",()=>download(new Blob([JSON.stringify({app:"Ellodi Care Tracker",version:3,exportedAt:new Date().toISOString(),entries,foods,plannedTrials},null,2)],{type:"application/json"}),`ellodi-tracker-backup-${today()}.json`));
   $("exportJsonBtn").addEventListener("contextmenu",ev=>ev.preventDefault());
   $("importJsonBtn").addEventListener("click",()=>$("importFile").click());
-  $("importFile").addEventListener("change",async ev=>{const file=ev.target.files[0];if(!file)return;try{const data=JSON.parse(await file.text());if(!Array.isArray(data.entries))throw new Error();if(confirm(`Restore ${data.entries.length} journal entries and ${(data.foods||[]).length} foods? This replaces the current data in this browser.`)){entries=data.entries;foods=Array.isArray(data.foods)?data.foods:[];localStorage.setItem("ellodi-food-library-v1",JSON.stringify(foods));save();alert("Backup restored.");}}catch{alert("That file doesn't look like a valid tracker backup.");}ev.target.value="";});
+  $("importFile").addEventListener("change",async ev=>{const file=ev.target.files[0];if(!file)return;try{const data=JSON.parse(await file.text());if(!Array.isArray(data.entries))throw new Error();if(confirm(`Restore ${data.entries.length} journal entries and ${(data.foods||[]).length} foods? This replaces the current data in this browser.`)){entries=data.entries;foods=Array.isArray(data.foods)?data.foods:[];plannedTrials=Array.isArray(data.plannedTrials)?data.plannedTrials:[];localStorage.setItem("ellodi-food-library-v1",JSON.stringify(foods));localStorage.setItem("ellodi-weekly-plans-v1",JSON.stringify(plannedTrials));save();alert("Backup restored.");}}catch{alert("That file doesn't look like a valid tracker backup.");}ev.target.value="";});
+  ensureRiskLibrary();
   renderAll();
 })();
