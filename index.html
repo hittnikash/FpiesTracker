@@ -5,19 +5,330 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f7f8f6">
   <title>Ellodi's Food & Symptom Tracker</title>
-  <link rel="stylesheet" href="styles.css">
+  <style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap');
+:root{--ink:#26332f;--muted:#75817b;--line:#e7ebe7;--paper:#fff;--bg:#f5f7f4;--green:#527d6b;--green-dark:#3e6655;--green-pale:#eaf2ed;--rose:#f8e9e7;--peach:#fbf0e5;--mint:#e8f2ed;--lav:#efedf8;--shadow:0 8px 28px rgba(43,65,54,.055);font-family:"DM Sans",sans-serif;color:var(--ink);background:var(--bg)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg)}button,input,textarea,select{font:inherit}button{cursor:pointer}.app-shell{max-width:1240px;margin:auto;padding:28px 34px 22px}.topbar,.welcome-row,.section-title,.panel-heading,.toolbar,.date-controls,.top-actions,.report-actions,.dialog-heading,.dialog-footer{display:flex;align-items:center;justify-content:space-between;gap:16px}.topbar{padding:5px 0 24px}.eyebrow{font-size:10px;letter-spacing:1.45px;font-weight:700;color:#8b9991;margin:0 0 7px}.topbar h1{font:800 27px Manrope,sans-serif;margin:0;letter-spacing:-.8px}.subhead,.muted{color:var(--muted)}.subhead{font-size:13px;margin:5px 0 0}.button{border:1px solid transparent;border-radius:10px;padding:10px 15px;font-weight:700;font-size:12px;transition:.15s}.button-primary{background:var(--green);color:white}.button-primary:hover{background:var(--green-dark)}.button-secondary{background:white;border-color:var(--line);color:var(--ink)}.button-quiet{background:transparent;color:var(--green-dark);border-color:var(--line)}.main-nav{display:flex;gap:5px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}.nav-tab{white-space:nowrap;background:none;border:0;color:#7d8983;padding:13px 15px;font-size:12px;font-weight:700;border-bottom:2px solid transparent}.nav-tab.active{color:var(--green-dark);border-color:var(--green)}main{padding-top:22px}.toolbar{margin-bottom:27px;flex-wrap:wrap}.period-switch{background:#e9eeea;border-radius:10px;padding:3px;display:flex}.period-button{border:0;background:transparent;color:#77837c;border-radius:8px;padding:7px 16px;font-size:11px;font-weight:700}.period-button.active{background:white;color:var(--green-dark);box-shadow:0 1px 4px #0000000c}.date-controls{gap:8px}.date-label{font-size:11px;color:var(--muted)}input[type=date],input[type=time],input[type=search],input[type=text],input[type=number],select,textarea{border:1px solid var(--line);background:white;border-radius:9px;padding:10px 11px;color:var(--ink);min-width:0;width:100%;outline:none;font-size:12px}input:focus,textarea:focus,select:focus{border-color:#8eae9d;box-shadow:0 0 0 3px #eaf2ed}.date-controls input{width:auto;padding:8px 9px}.icon-button{border:1px solid var(--line);background:white;border-radius:9px;width:34px;height:34px;color:#62736a;font-size:21px;line-height:1}.button-today{padding:8px 12px}.page{display:none}.page.active{display:block}.welcome-row{margin-bottom:19px}.welcome-row h2,.section-title h2{font:700 21px Manrope,sans-serif;margin:0;letter-spacing:-.45px}.welcome-row .muted,.section-title .muted{font-size:12px;margin:6px 0 0}.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin-bottom:17px}.stat-card,.panel{background:var(--paper);border:1px solid var(--line);border-radius:15px;box-shadow:var(--shadow)}.stat-card{padding:17px 18px;display:flex;flex-direction:column;gap:5px}.stat-label{font-size:11px;color:#75817b;font-weight:600}.stat-card strong{font:800 25px Manrope,sans-serif;letter-spacing:-1px}.stat-note{font-size:10px;color:#9aa49e}.stat-alert strong{color:#bd7169}.content-grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(270px,1fr);gap:16px;margin-bottom:16px}.panel{padding:20px;margin-bottom:16px}.panel-heading{margin-bottom:15px}.panel-heading h3,.quick-panel h3{font:700 15px Manrope,sans-serif;margin:0}.soft-tag{background:#f1f4f1;color:#7c8981;padding:6px 9px;border-radius:20px;font-size:10px}.activity-list,.record-list{display:flex;flex-direction:column;gap:9px}.activity-item,.record-card{display:flex;gap:12px;padding:13px;border:1px solid #edf0ed;border-radius:11px;background:#fff}.activity-time{font-size:10px;color:#8a9690;min-width:65px;padding-top:2px}.activity-main{min-width:0;flex:1}.activity-main b,.record-card h4{font-size:12px;margin:0;font-weight:700}.activity-main p,.record-card p{font-size:11px;line-height:1.55;color:#75817b;margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}.type-dot{width:8px;height:8px;border-radius:50%;margin-top:5px;flex:none;background:#d7a47c}.type-dot.reaction{background:#ce8178}.type-dot.bm{background:#7eaa91}.type-dot.med{background:#9b91c3}.quick-panel{padding:20px}.quick-panel h3{margin-bottom:13px}.quick-action{width:100%;border:0;border-top:1px solid #edf0ed;background:white;display:flex;align-items:center;text-align:left;gap:11px;padding:12px 0;color:var(--ink)}.quick-action b{font-size:11px;display:block}.quick-action small{font-size:10px;color:#8b9690;display:block;margin-top:3px}.quick-icon{width:32px;height:32px;display:grid;place-items:center;border-radius:10px;font-weight:700}.peach{background:var(--peach);color:#b77b4c}.rose{background:var(--rose);color:#bd7169}.mint{background:var(--mint);color:#5e9077}.lavender{background:var(--lav);color:#887db5}.arrow{margin-left:auto;color:#a2ada6;font-size:20px}.search-row{display:flex;align-items:center;gap:12px}.search-row input{max-width:520px}.search-results{margin-top:12px}.search-result{padding:10px 2px;border-bottom:1px solid #edf0ed;display:flex;gap:12px;align-items:flex-start}.search-result time{font-size:10px;color:#87938c;white-space:nowrap;min-width:130px}.search-result b{font-size:11px}.search-result p{font-size:10px;color:var(--muted);margin:3px 0 0}.section-title{margin-bottom:18px}.section-title>div{min-width:0}.notice{padding:13px 15px;border-radius:11px;background:#f1f5f1;color:#65756b;font-size:11px;line-height:1.6;margin-bottom:15px}.notice b{color:#425f50}.record-card{align-items:flex-start;padding:15px}.record-card .record-content{flex:1;min-width:0}.record-meta{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-bottom:6px}.record-meta time{font-size:10px;color:#89958e}.record-type{font-size:9px;text-transform:uppercase;letter-spacing:.7px;font-weight:700;color:#7c8d83;background:#f1f4f1;border-radius:20px;padding:4px 7px}.record-card h4{font-size:13px}.record-card .notes{margin-top:7px}.record-actions{display:flex;gap:6px}.mini-button{border:1px solid var(--line);background:#fff;border-radius:7px;padding:6px 8px;color:#7b8880;font-size:10px}.empty-state{padding:22px 12px;text-align:center;color:#98a29c;font-size:11px}.field-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}.field-grid label{font-size:11px;color:#65736b;font-weight:600;display:flex;flex-direction:column;gap:6px}.field-grid .full-field{grid-column:1/-1}.field-grid textarea{resize:vertical}.report-controls{margin-bottom:16px}.report-actions{justify-content:flex-start;flex-wrap:wrap;margin-top:15px}.small{font-size:10px}.report-output{background:white;border:1px solid var(--line);border-radius:14px;padding:22px}.report-output h3{font:700 16px Manrope;margin:0 0 5px}.report-output h4{font:700 12px Manrope;margin:18px 0 8px;padding-bottom:7px;border-bottom:1px solid var(--line)}.report-output p,.report-output li{font-size:11px;line-height:1.6;color:#59675f}.report-table{width:100%;border-collapse:collapse;font-size:10px}.report-table th,.report-table td{text-align:left;vertical-align:top;padding:8px;border-bottom:1px solid #edf0ed}.report-table th{color:#718078;background:#f7f9f7}.report-table td{line-height:1.5}.entry-dialog{border:0;border-radius:17px;padding:0;width:min(590px,calc(100% - 24px));max-height:90vh;box-shadow:0 20px 80px #23392e35}.entry-dialog::backdrop{background:#1c2a2480;backdrop-filter:blur(3px)}#entryForm{padding:23px}.dialog-heading{margin-bottom:19px}.dialog-heading h2{font:700 19px Manrope;margin:0}.close-dialog{font-size:20px}.dialog-footer{justify-content:flex-end;margin-top:21px;padding-top:14px;border-top:1px solid var(--line)}.dynamic-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}.dynamic-grid label{font-size:11px;color:#65736b;font-weight:600;display:flex;flex-direction:column;gap:6px}.dynamic-grid .wide{grid-column:1/-1}footer{display:flex;justify-content:space-between;color:#9aa49e;font-size:10px;padding:22px 0 5px}.hidden{display:none!important}
+@media(max-width:760px){.app-shell{padding:18px 16px}.topbar{align-items:flex-start}.topbar h1{font-size:23px}.top-actions{gap:7px}.top-actions .button{padding:9px 10px;font-size:10px}.main-nav{margin:0 -16px;padding:0 10px}.nav-tab{padding:12px 11px}.toolbar{align-items:flex-start}.date-controls{width:100%;justify-content:flex-start;gap:6px}.date-controls input{flex:1;max-width:150px}.content-grid{grid-template-columns:1fr}.stat-grid{grid-template-columns:repeat(2,1fr);gap:9px}.stat-card{padding:14px}.stat-card strong{font-size:23px}.welcome-row{align-items:flex-start}.welcome-row .button{font-size:10px;padding:9px}.section-title{align-items:flex-start}.section-title>.button{white-space:nowrap;font-size:10px;padding:9px}.panel{padding:16px}.report-output{padding:14px;overflow-x:auto}.search-result{display:block}.search-result time{display:block;margin-bottom:4px}.record-actions{flex-direction:column}.activity-time{min-width:53px}.field-grid{gap:10px}}
+@media(max-width:430px){.subhead{max-width:245px;line-height:1.4}.top-actions .button-quiet{display:none}.welcome-row{display:block}.welcome-row>.button{margin-top:12px}.section-title{display:block}.section-title>.button{margin-top:12px}.date-label{display:none}.button-today{padding:8px}.field-grid,.dynamic-grid{grid-template-columns:1fr}.field-grid .full-field,.dynamic-grid .wide{grid-column:auto}.dialog-footer .button{flex:1}footer{gap:10px;line-height:1.4}}
+@media print{body{background:white}.app-shell{max-width:none;padding:0}.topbar,.main-nav,.toolbar,footer,.report-controls,.section-title,.nav-tab{display:none!important}main{padding:0}.page{display:none!important}#page-doctor{display:block!important}.report-output{border:0;padding:0}.report-output h3{font-size:18px}.report-table{font-size:9px}.report-table th,.report-table td{padding:6px}.report-output h4{break-after:avoid}.report-table tr{break-inside:avoid}}
+/* Weekly food trial planner */
+.planner-toolbar{display:flex;align-items:end;gap:18px;flex-wrap:wrap}.planner-toolbar>label{min-width:170px}.planner-toolbar label{font-size:11px;color:#65736b;font-weight:600;display:flex;flex-direction:column;gap:6px}.planner-add{display:flex;align-items:end;gap:10px;flex:1;flex-wrap:wrap}.planner-add label:first-child{flex:1;min-width:160px}.planner-add label:nth-child(2){min-width:145px}.weekly-schedule{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:9px;margin:0 0 18px}.day-column{background:#fff;border:1px solid var(--line);border-radius:12px;padding:11px;min-height:120px}.day-column h4{font:700 11px Manrope;margin:0 0 3px}.day-column .day-date{font-size:9px;color:var(--muted);margin-bottom:10px}.planned-food{border:1px solid #edf0ed;border-radius:9px;padding:8px;margin-top:7px;font-size:10px;background:#fbfcfb}.planned-food b{display:block;margin-bottom:5px}.planned-food select{font-size:10px;padding:6px;margin-top:5px}.planned-food .mini-button{margin-top:6px}.risk-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.risk-column{border:1px solid var(--line);border-radius:12px;padding:13px;min-width:0}.risk-column.low{background:#f5faf6}.risk-column.moderate{background:#fff9f1}.risk-column.high{background:#fff6f5}.risk-column h4{font:700 12px Manrope;margin:0 0 10px}.risk-food{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:7px 0;border-top:1px solid #0000000a;font-size:10px}.risk-food .risk-actions{display:flex;gap:4px;align-items:center}.risk-food select{width:auto;max-width:100px;padding:5px;font-size:9px;background:#fff}.risk-food button{border:0;background:transparent;color:#8b9690;font-size:14px}.risk-add{display:flex;gap:5px;margin-top:10px}.risk-add input{padding:7px;font-size:10px}.risk-add button{border:1px solid var(--line);border-radius:7px;background:#fff;padding:5px 8px;font-size:10px}.outcome-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}.outcome-green{background:#319764}.outcome-orange{background:#e49a37}.outcome-red{background:#d75e58}.outcome-unknown{background:#b9c2bc}.source-note{font-size:10px;line-height:1.6;color:var(--muted);margin-top:14px}.source-note a{color:var(--green-dark)}
+@media(max-width:900px){.weekly-schedule{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:600px){.weekly-schedule{grid-template-columns:repeat(2,minmax(0,1fr))}.risk-grid{grid-template-columns:1fr}.planner-add{width:100%}.planner-add>*{flex:1}.planner-toolbar>label{width:100%}}
+.planned-food.is-logged{border-color:#b8d9c4;background:#f1faf4}.planned-food.is-logged b{color:#26764b}
+
+/* Cohesive care-journal refresh + reminder tools */
+:root{--ink:#293832;--muted:#77857d;--line:#e5ebe6;--bg:#f4f7f4;--green:#557f6c;--green-dark:#3e6654;--green-pale:#edf5ef;--rose:#f8ecea;--peach:#fbf2e9;--mint:#eaf4ee;--lav:#f0eef8;--shadow:0 10px 30px rgba(42,67,53,.06)}
+body{background:radial-gradient(ellipse at 12% 0%,#edf4ee 0,transparent 38%),var(--bg)}
+.app-shell{max-width:1320px}.topbar{padding:12px 0 25px}.topbar h1{letter-spacing:-1.1px}.main-nav{position:sticky;top:0;z-index:5;background:rgba(244,247,244,.94);backdrop-filter:blur(12px);border-bottom-color:#dfe7e1}.nav-tab{padding:14px 16px}.nav-tab.active{color:var(--green-dark);border-color:#6d9a80}.stat-card,.panel,.day-column,.risk-column,.report-output{border-color:#e3eae4;box-shadow:var(--shadow)}.stat-card{border-radius:17px;min-height:112px}.panel{border-radius:17px}.button{border-radius:11px}.button-primary{background:linear-gradient(135deg,#628d77,#4d765f);box-shadow:0 3px 8px #547e6820}.button-primary:hover{filter:brightness(.97)}.quick-action{transition:background .15s,padding .15s}.quick-action:hover{background:#f8faf8;padding-left:7px;padding-right:7px}.record-card,.activity-item{border-radius:13px}.section-title h2,.welcome-row h2{letter-spacing:-.7px}.reminder-panel{margin:18px 0}.reminder-settings{display:flex;align-items:center;gap:22px;flex-wrap:wrap}.reminder-settings label{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:700;color:#65736b;min-width:230px}.reminder-settings select{max-width:160px}.reminder-status{flex:1;min-width:220px}.reminder-ok{color:#4d8062;font-weight:700;font-size:12px}.reminder-due{display:inline-block;padding:7px 10px;border-radius:9px;background:#fff1e8;color:#a85e39;font-size:12px;font-weight:700}.reminder-note{font-size:11px;line-height:1.6;color:#77857d;background:#f6f8f6;border:1px solid #e9eeea;border-radius:11px;padding:11px 13px}.reminder-actions{display:flex;align-items:center;gap:12px;margin:12px 0 15px;flex-wrap:wrap}.schedule-list{display:grid;gap:9px}.schedule-card{display:flex;align-items:center;gap:14px;padding:13px 14px;border:1px solid #e8eee9;border-radius:13px;background:#fff;flex-wrap:wrap}.schedule-card.is-paused{opacity:.65;background:#fafbfa}.schedule-card-main{display:flex;flex-direction:column;gap:3px;min-width:180px;flex:1}.schedule-card-main b{font-size:12px}.schedule-card-main span{font-size:11px;color:#617168}.schedule-card-main small{font-size:10px;color:#8b9790}.schedule-card-actions{display:flex;gap:6px;flex-wrap:wrap}.due-reminders{margin-top:14px}.due-reminders h4{font:700 12px Manrope;margin:0 0 8px;color:#9b6847}.due-reminder{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 12px;border-radius:11px;background:#fff8f1;border:1px solid #f2e4d6;margin-top:7px;flex-wrap:wrap}.due-reminder>div:first-child{display:flex;flex-direction:column;gap:3px}.due-reminder b{font-size:11px}.due-reminder small{font-size:10px;color:#8b8177}.due-reminder>div:last-child{display:flex;gap:6px}.checkbox-label{display:flex!important;flex-direction:row!important;align-items:center;gap:9px!important}.checkbox-label input{width:auto}.risk-column.low{background:#f4faf5}.risk-column.moderate{background:#fff9f1}.risk-column.high{background:#fff5f4}.source-note{padding-top:10px;border-top:1px solid #e9eee9}.status-pill{display:inline-block;padding:6px 9px;background:#f0f4f1;border-radius:20px;color:#64766b;font-size:10px;font-weight:700}
+@media(max-width:650px){.reminder-settings{display:block}.reminder-settings label{justify-content:space-between;margin-bottom:12px}.reminder-settings select{max-width:52%}.schedule-card{align-items:flex-start}.schedule-card-actions{width:100%}.due-reminder{align-items:flex-start}.due-reminder>div:last-child{width:100%}.due-reminder .mini-button{flex:1}}
+
+/* 2026 visual redesign: calm clinical-journal workspace */
+:root{
+  --ink:#24372f;--muted:#78877e;--line:#e3e9e3;--bg:#f3f5f1;--paper:#fff;
+  --green:#557b65;--green-dark:#294b3a;--green-pale:#eaf1e9;
+  --shadow:0 12px 34px rgba(36,55,47,.055);
+}
+body{background:#f3f5f1;color:var(--ink)}
+.app-shell{max-width:1540px;min-height:100vh;padding:0 30px 24px;display:grid;grid-template-columns:226px minmax(0,1fr);grid-template-rows:auto 1fr auto;column-gap:30px;align-items:start}
+.topbar{grid-column:1/-1;margin:0 -30px 0;padding:24px 34px;background:#294b3a;color:#fff;align-items:center;min-height:112px}
+.topbar .eyebrow{color:#b9cbbb;letter-spacing:2px}
+.topbar h1{font-size:25px;color:#fff;letter-spacing:-1px}
+.topbar h1:before{content:"e";display:inline-grid;place-items:center;width:37px;height:37px;margin-right:12px;border-radius:13px;background:#e7eee5;color:#315440;font:800 22px Manrope;vertical-align:middle;text-transform:lowercase}
+.subhead{color:#d1ddd2;font-size:12px;margin-left:50px;margin-top:-2px}
+.top-actions{gap:8px}
+.top-actions .button-quiet{border-color:#688575;color:#f4f7f2;background:#ffffff0b}
+.top-actions .button-primary{background:#e6eee4;color:#294b3a;box-shadow:none}
+.main-nav{grid-column:1;grid-row:2;position:sticky;top:18px;margin:24px 0 0;padding:10px;background:#fff;border:1px solid #e5ebe4;border-radius:18px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:4px;overflow:visible}
+.nav-tab{width:100%;display:flex;align-items:center;gap:12px;text-align:left;padding:12px 13px;border:0;border-radius:11px;color:#718078;font-size:12px;letter-spacing:0;transition:background .15s,color .15s}
+.nav-tab:before{width:23px;height:23px;display:grid;place-items:center;border-radius:8px;background:#f1f4f0;color:#708579;font-size:13px;flex:none}
+.nav-tab[data-tab="overview"]:before{content:"⌂"}.nav-tab[data-tab="food"]:before{content:"◒"}.nav-tab[data-tab="library"]:before{content:"▤"}.nav-tab[data-tab="planner"]:before{content:"▦"}.nav-tab[data-tab="reactions"]:before{content:"!"}.nav-tab[data-tab="bowel"]:before{content:"◉"}.nav-tab[data-tab="medications"]:before{content:"＋"}.nav-tab[data-tab="doctor"]:before{content:"▧"}
+.nav-tab:hover{background:#f5f7f4;color:#355b45}.nav-tab.active{background:#eaf1e9;color:#294b3a;border:0;font-weight:800}.nav-tab.active:before{background:#d7e5d7;color:#294b3a}
+main{grid-column:2;grid-row:2;min-width:0;padding:25px 0 0}
+footer{grid-column:2;grid-row:3;border-top:1px solid #e3e9e3;margin-top:14px;padding-top:15px;color:#87948b}
+.toolbar{padding:12px 15px;background:#fff;border:1px solid #e5ebe4;border-radius:14px;margin-bottom:24px;box-shadow:0 4px 16px #24372f08}
+.period-switch{background:#f0f3ef}.period-button.active{color:#294b3a;box-shadow:0 2px 7px #294b3a12}
+.welcome-row{position:relative;overflow:hidden;padding:26px 28px;margin-bottom:17px;border-radius:20px;background:linear-gradient(115deg,#294b3a,#456c53);color:white;box-shadow:0 12px 28px #294b3a1a}
+.welcome-row:after{content:"";position:absolute;width:250px;height:250px;border:1px solid #ffffff20;border-radius:50%;right:7%;top:-150px;box-shadow:0 0 0 25px #ffffff08,0 0 0 55px #ffffff06;pointer-events:none}
+.welcome-row .eyebrow{color:#c0d3c2}.welcome-row h2{font-size:25px;color:#fff;letter-spacing:-.8px}.welcome-row .muted{color:#d5e0d5}.welcome-row .button{position:relative;z-index:1;background:#eef3e9;color:#294b3a;box-shadow:none;padding:12px 17px}
+.stat-grid{gap:12px;margin-bottom:18px}.stat-card{position:relative;overflow:hidden;border:1px solid #e6ebe5;border-radius:16px;box-shadow:0 5px 18px #263a2d08;padding:18px 19px;min-height:122px;gap:8px}
+.stat-card:after{content:"";position:absolute;width:58px;height:58px;right:-18px;bottom:-20px;border-radius:50%;background:#edf3ec}
+.stat-card:nth-child(2):after{background:#f7e9e5}.stat-card:nth-child(3):after{background:#eaf1ed}.stat-card:nth-child(4):after{background:#f0edf7}
+.stat-label{font-size:11px;letter-spacing:.2px;color:#718078}.stat-card strong{font-size:29px;color:#294b3a;z-index:1}.stat-alert strong{color:#b56e62}.stat-note{font-size:10px;z-index:1}
+.content-grid{grid-template-columns:minmax(0,1.55fr) minmax(260px,.9fr);gap:17px;margin-bottom:17px}
+.panel{border:1px solid #e5ebe4;border-radius:17px;box-shadow:0 5px 20px #263a2d08;padding:21px;margin-bottom:17px}
+.panel-heading h3,.quick-panel h3{font-size:15px;color:#294438}.eyebrow{letter-spacing:1.6px}.soft-tag{background:#eef3ed;color:#5e7867}
+.quick-panel{background:#fbfcfa}.quick-action{padding:14px 2px;gap:12px}.quick-icon{width:36px;height:36px;border-radius:12px}.quick-action b{font-size:12px}.quick-action small{font-size:10px}
+.section-title{padding:5px 2px 16px;border-bottom:1px solid #e4eae3;margin-bottom:20px}.section-title h2{font-size:24px;letter-spacing:-.8px;color:#294438}.section-title .eyebrow{color:#8a9b8d}
+.notice{border:1px solid #e4eae1;background:#edf3eb;border-radius:13px;color:#5d7163;padding:15px 17px}
+.record-card,.activity-item{border:1px solid #e7ece6;border-radius:13px;padding:15px 16px;box-shadow:0 2px 8px #24372f05}
+.record-card h4{font-size:13px;color:#2c4035}.record-type{background:#edf3ec;color:#56715f}
+input[type=date],input[type=time],input[type=search],input[type=text],input[type=number],select,textarea{border-color:#e0e7df;border-radius:10px;background:#fff;padding:11px 12px}
+.button{border-radius:10px;padding:10px 15px}.button-primary{background:#456d53;box-shadow:0 3px 8px #294b3a17}.button-primary:hover{background:#294b3a}.button-secondary,.button-quiet{border-color:#e0e7df}
+.day-column{border-radius:13px;padding:13px;background:#fff}.day-column h4{font-size:12px}.planned-food{font-size:11px;padding:10px;border-radius:10px}.risk-column{border-radius:14px;padding:15px}.risk-column h4{font-size:13px}.risk-food{font-size:11px;padding:9px 0}
+.reminder-panel{background:linear-gradient(145deg,#fff,#fbfcfa)}.reminder-note{background:#f4f7f3;border-color:#e7ece6}.schedule-card{border-radius:12px;padding:15px}.due-reminder{border-radius:12px}
+.entry-dialog{border-radius:20px}.entry-dialog::backdrop{background:#17281f99;backdrop-filter:blur(5px)}#entryForm{padding:27px}
+@media(max-width:1000px){.app-shell{grid-template-columns:190px minmax(0,1fr);column-gap:20px;padding:0 20px 20px}.topbar{margin:0 -20px;padding:21px 24px}.weekly-schedule{grid-template-columns:repeat(4,minmax(0,1fr))}.stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){
+ .app-shell{display:flex;flex-direction:column;padding:0 14px 18px;gap:0}
+ .topbar{width:calc(100% + 28px);margin:0 -14px;padding:17px 16px;min-height:0;align-items:flex-start;gap:12px}
+ .topbar h1{font-size:20px}.topbar h1:before{width:32px;height:32px;font-size:19px;margin-right:8px}.subhead{font-size:10px;margin-left:40px;max-width:none}
+ .top-actions{flex-wrap:wrap;justify-content:flex-end;gap:5px}.top-actions .button{font-size:10px;padding:8px 9px}.top-actions .button-quiet{display:inline-flex}
+ .main-nav{position:sticky;top:0;z-index:10;display:flex;flex-direction:row;overflow-x:auto;width:calc(100% + 28px);margin:0 -14px;padding:8px 10px;border-radius:0;border:0;border-bottom:1px solid #e1e8df;background:#f7f9f5ed;backdrop-filter:blur(14px);box-shadow:0 4px 12px #24372f08;gap:5px}
+ .nav-tab{width:auto;flex:none;display:flex;padding:8px 10px;font-size:10px;border-radius:9px;gap:6px}.nav-tab:before{width:18px;height:18px;font-size:11px;border-radius:6px}
+ main{width:100%;padding:17px 0 0}.toolbar{padding:10px 11px;margin-bottom:17px;gap:10px}.date-controls{width:100%;justify-content:space-between}.date-controls input{max-width:150px;flex:1}
+ .welcome-row{padding:21px 19px;border-radius:16px;display:flex;gap:12px;align-items:flex-start}.welcome-row h2{font-size:21px}.welcome-row .button{font-size:10px;padding:9px 11px;white-space:nowrap}
+ .stat-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.stat-card{padding:14px;min-height:105px}.stat-card strong{font-size:25px}
+ .content-grid{grid-template-columns:1fr;gap:0}.panel{padding:16px;border-radius:14px}.section-title h2{font-size:21px}.section-title{display:flex;gap:10px;align-items:flex-start}.section-title>.button{white-space:normal;font-size:10px;padding:9px}
+ .weekly-schedule{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.risk-grid{grid-template-columns:1fr}.planner-add{width:100%}.planner-add>*{flex:1}.planner-toolbar>label{width:100%}
+ footer{width:100%;margin-top:12px;font-size:9px;gap:10px;line-height:1.5}
+}
+@media(max-width:430px){.topbar{flex-direction:column}.top-actions{width:100%;justify-content:flex-start;padding-left:40px}.top-actions .button{font-size:10px}.welcome-row{display:block}.welcome-row>.button{margin-top:12px}.section-title{display:block}.section-title>.button{margin-top:12px}.date-label{display:none}.field-grid,.dynamic-grid{grid-template-columns:1fr}.field-grid .full-field,.dynamic-grid .wide{grid-column:auto}}
+@media print{.app-shell{display:block;padding:0}.topbar,.main-nav,footer{display:none!important}main{padding:0}}
+
+/* Dusty teal + soft cream botanical refresh */
+:root{--ink:#294542;--muted:#718783;--line:#e5e9e1;--paper:#fffefa;--bg:#f7f6ef;--green:#5f8e89;--green-dark:#426f6b;--green-pale:#e6f0ec;--shadow:0 8px 26px rgba(47,82,76,.07)}
+body{background:#f7f6ef;color:#294542}
+.app-shell{max-width:1320px}
+.topbar{background:linear-gradient(110deg,#edf3ec 0%,#f8f6ed 70%);border:1px solid #e2e9df;border-radius:0 0 20px 20px;padding:23px 27px;margin-bottom:17px}
+.topbar h1{color:#315d59;letter-spacing:-1px}
+.eyebrow{color:#78938b}
+.main-nav{background:#fffefa;border:1px solid #e5e9e1;border-radius:14px;padding:4px;gap:3px}
+.nav-tab{border-radius:10px;border-bottom:0;color:#718783;padding:12px 14px}
+.nav-tab.active{background:#e5efea;color:#3f706a}
+.button-primary{background:#5f8e89;color:#fff}.button-primary:hover{background:#426f6b}
+.button-secondary,.button-quiet,.mini-button{border-color:#dfe7df;color:#52736e;background:#fffefa}
+.panel,.stat-card,.record-card{background:#fffefa;border-color:#e5e9e1;box-shadow:var(--shadow)}
+.welcome-row{background:linear-gradient(120deg,#eaf2eb,#f8f5e9);padding:22px 24px;border-radius:18px;border:1px solid #e3eade}
+.welcome-row h2,.section-title h2{color:#315d59}
+.stat-card{border-radius:16px}.stat-card strong{color:#416e69}.stat-alert strong{color:#b97870}
+input[type=date],input[type=time],input[type=search],input[type=text],input[type=number],select,textarea{background:#fffefa;border-color:#dfe7df;color:#294542}
+input:focus,textarea:focus,select:focus{border-color:#8eaaa0;box-shadow:0 0 0 3px #e7f0eb}
+.library-intro{display:flex;align-items:center;gap:14px;padding:19px 21px;margin:0 0 16px;background:linear-gradient(110deg,#e7f0e9,#f4f1e5);border:1px solid #e1e8dc;border-radius:16px;color:#41645e}
+.library-leaf{display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:14px;background:#d6e7dc;color:#527e72;font-size:23px}
+.library-intro strong{font:700 13px Manrope,sans-serif}.library-intro p{font-size:11px;color:#71847b;margin:4px 0 0}
+.library-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.library-stat{display:flex;flex-direction:column;gap:5px;padding:13px 15px;border-radius:13px;background:#fffefa;border:1px solid #e5e9e1;box-shadow:0 3px 12px #385c4b08}
+.library-stat span{font-size:10px;color:#758983}.library-stat b{font:800 22px Manrope;color:#426f6b}.library-stat.featured{background:#e8f0e9;border-color:#dce8dc}
+.library-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 17px}
+.library-searchbox{display:flex;align-items:center;gap:9px;width:min(100%,520px);background:#fffefa;border:1px solid #e1e7df;border-radius:12px;padding:0 13px;color:#78918a}
+.library-searchbox span{font-size:20px}.library-searchbox input{border:0!important;box-shadow:none!important;background:transparent;padding:12px 0;font-size:12px}
+.library-tools #libraryCount{font-size:10px;white-space:nowrap}
+.food-category-group{margin:0 0 21px}.food-category-heading{display:flex;align-items:center;gap:11px;margin:0 0 10px;padding:0 2px}
+.category-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:#e4eee7;color:#5c887d;font-size:18px}
+.food-category-heading h3{font:700 14px Manrope;color:#426b65;margin:0}.food-category-heading small{display:block;font-size:10px;color:#91a099;margin-top:2px}
+.food-category-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.library-card{display:flex;flex-direction:column;justify-content:space-between;gap:13px;min-width:0;padding:15px 16px;border:1px solid #e5e9e1;border-radius:14px;background:#fffefa;box-shadow:0 4px 15px rgba(47,82,76,.045);transition:transform .15s,border-color .15s}
+.library-card:hover{transform:translateY(-1px);border-color:#cbdcd2}
+.library-card-title{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap}.library-card-title h4{font:700 13px Manrope;color:#315d59;margin:1px 0 7px}
+.status-pill{display:inline-flex;align-items:center;padding:5px 8px;border-radius:20px;font-size:9px;font-weight:700;white-space:nowrap}
+.status-untested{background:#f1f0e8;color:#8a8065}.status-introduced{background:#e8f0f3;color:#5e8290}.status-tolerated{background:#e5f1e9;color:#4c8064}.status-suspected{background:#fbf0df;color:#a47a43}.status-confirmed{background:#f8e8e5;color:#b66e65}
+.research-chip{display:inline-block;margin:1px 0 5px;padding:4px 7px;border-radius:7px;background:#f1f3e9;color:#77836a;font-size:9px}
+.library-detail{font-size:10px;line-height:1.5;color:#81918a;margin:5px 0 0;overflow-wrap:anywhere}.library-notes{color:#667b74}.library-outcome{font-size:10px;color:#627b73;margin:4px 0}
+.library-card-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;border-top:1px solid #eff1eb;padding-top:10px}.library-card-actions select{flex:1;min-width:120px;width:auto;padding:7px 8px;font-size:10px}.library-card-actions .mini-button{font-size:9px;padding:7px 8px}
+@media(max-width:760px){.topbar{background:linear-gradient(110deg,#edf3ec,#f8f6ed);border-radius:0 0 17px 17px}.main-nav{border-radius:0 0 13px 13px}.library-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.food-category-grid{grid-template-columns:1fr}.library-card{padding:14px}.library-tools{align-items:flex-start}.library-searchbox{flex:1}}
+@media(max-width:430px){.library-intro{padding:15px}.library-intro strong{font-size:12px}.library-summary{gap:8px}.library-stat{padding:11px 12px}.library-stat b{font-size:20px}.library-card-actions select{flex-basis:100%}.library-card-actions .mini-button{flex:1}}
+
+/* Mobile-first navigation and readability pass */
+.mobile-bottom-nav,.mobile-more-menu{display:none}
+@media(max-width:700px){
+  :root{--mobile-ink:#203f3d;--mobile-muted:#536b66;}
+  body{font-size:16px;background:#f7f6ef;color:var(--mobile-ink)}
+  .app-shell{padding:0 16px 104px;gap:0}
+  .topbar{width:calc(100% + 32px);margin:0 -16px;padding:18px 18px 15px;display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:10px;border:0;border-radius:0 0 18px 18px}
+  .topbar h1{font-size:22px;line-height:1.2;margin:2px 0 5px;color:#244d4a}
+  .topbar h1:before{display:none}
+  .topbar .eyebrow{font-size:10px;letter-spacing:1.3px}
+  .subhead{font-size:12px;line-height:1.35;margin:0;color:#526d67}
+  .top-actions{padding:0;width:auto;display:flex;flex-wrap:nowrap;gap:6px}
+  .top-actions .button{font-size:12px;min-height:40px;padding:8px 10px}
+  .top-actions #addEntryTop{display:none}
+  .top-actions #exportJsonBtn,.top-actions #importJsonBtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:auto;min-width:0;padding:9px 11px;min-height:38px;font-size:12px;font-weight:700;white-space:nowrap;border-radius:10px}
+  .top-actions #exportJsonBtn{background:#fffefa;border-color:#dce6df;color:#42685d}
+  .top-actions #importJsonBtn{background:#e7f0eb;border-color:#d3e2d8;color:#315f55}
+  .top-actions #exportJsonBtn:before{content:"↓";font-size:15px;line-height:1}
+  .top-actions #importJsonBtn:before{content:"↑";font-size:15px;line-height:1}
+  .main-nav{display:none!important}
+  main{padding:16px 0 22px}
+  .toolbar{border:1px solid #dce6df;background:#fffefa;border-radius:14px;padding:12px;margin:0 0 16px;gap:10px;box-shadow:0 3px 12px #2945420b}
+  .period-switch{display:grid;grid-template-columns:repeat(3,1fr);width:100%;gap:4px}
+  .period-button{min-height:40px;font-size:14px;border-radius:10px}
+  .date-controls{display:grid;grid-template-columns:40px minmax(0,1fr) 40px 64px;gap:6px;width:100%;align-items:center}
+  .date-controls .date-label{display:none!important}
+  .date-controls .icon-button{width:40px;height:40px;font-size:23px;justify-self:stretch}
+  .date-controls input{display:block;width:100%;max-width:none;min-width:0;font-size:14px;min-height:42px;grid-column:auto}
+  .date-controls #nextPeriod{grid-column:3}
+  .date-controls #todayBtn{grid-column:4;justify-self:stretch}
+  .button-today{min-height:40px;font-size:13px;padding:7px 9px}
+  .welcome-row{display:block;padding:20px 18px;margin-bottom:14px;border-radius:17px}
+  .welcome-row h2{font-size:24px;line-height:1.2;margin:5px 0}
+  .welcome-row .muted{font-size:14px;line-height:1.45}
+  .welcome-row>.button{margin-top:14px;width:100%;min-height:48px;font-size:15px}
+  .eyebrow{font-size:10px;letter-spacing:1.15px}
+  .stat-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 15px}
+  .stat-card{padding:15px 14px;min-height:112px;border-radius:15px;gap:7px}
+  .stat-label{font-size:13px;line-height:1.25;color:#405d57}
+  .stat-card strong{font-size:30px;line-height:1.1;color:#315f5b}
+  .stat-note{font-size:12px;color:#536b66}
+  .content-grid{display:flex;flex-direction:column;gap:13px}
+  .panel{padding:17px 15px;margin-bottom:13px;border-radius:16px}
+  .panel-heading h3,.panel h3{font-size:18px;line-height:1.25;color:#284b48}
+  .panel-heading{gap:10px;align-items:center;margin-bottom:13px}
+  .soft-tag{font-size:11px;padding:6px 9px}
+  .quick-action{min-height:68px;padding:12px 8px;gap:10px}
+  .quick-action b{font-size:15px}.quick-action small{font-size:12px;line-height:1.35;color:#536b66}
+  .quick-icon{width:38px;height:38px;font-size:19px}
+  .section-title{display:block;padding:4px 0 14px;margin-bottom:15px}
+  .section-title h2{font-size:24px;line-height:1.2;margin:5px 0 7px}
+  .section-title .muted{font-size:14px;line-height:1.45}
+  .section-title>.button{width:100%;min-height:46px;margin-top:13px;font-size:14px}
+  .notice{font-size:13px;line-height:1.55;padding:14px;border-radius:13px;margin-bottom:14px;color:#405c55}
+  .record-card{display:grid;grid-template-columns:12px minmax(0,1fr);gap:9px;padding:14px;margin-bottom:10px;border-radius:14px}
+  .record-content{min-width:0}.record-card h4{font-size:16px;line-height:1.35;color:#284b48;margin:5px 0}
+  .record-card p,.record-meta{font-size:13px;line-height:1.45;color:#536b66}
+  .record-actions{grid-column:2;display:flex;gap:8px;margin-top:3px}
+  .mini-button{min-height:38px;padding:8px 12px;font-size:13px;border-radius:9px}
+  input,select,textarea{font-size:16px!important;min-height:46px}
+  label{font-size:13px;line-height:1.4;color:#365650}
+  textarea{min-height:88px}
+  .library-intro{padding:15px;margin-bottom:13px;gap:12px}
+  .library-intro strong{font-size:14px;line-height:1.35}.library-intro p{font-size:13px;line-height:1.45;color:#526b64}
+  .library-leaf{width:42px;height:42px;font-size:23px}
+  .library-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-bottom:14px}
+  .library-stat{padding:13px;border-radius:13px;gap:5px}
+  .library-stat span{font-size:12px;color:#526b64}.library-stat b{font-size:24px}
+  .library-tools{display:flex;flex-direction:column;align-items:stretch;gap:7px;margin-bottom:14px}
+  .library-searchbox{width:100%;min-height:48px;padding:0 12px}.library-searchbox input{font-size:16px!important}
+  .library-tools #libraryCount{font-size:12px}
+  .food-category-group{margin-bottom:18px}
+  .food-category-heading{margin-bottom:9px}.food-category-heading h3{font-size:16px}.food-category-heading small{font-size:12px;color:#526b64}
+  .food-category-grid{grid-template-columns:1fr;gap:9px}
+  .library-card{padding:15px;border-radius:14px;gap:11px}
+  .library-card-title h4{font-size:16px;line-height:1.3;color:#284b48}
+  .status-pill{font-size:11px;padding:6px 9px}
+  .library-detail,.library-outcome{font-size:13px;line-height:1.45;color:#526b64}
+  .library-card-actions{gap:8px;padding-top:11px}
+  .library-card-actions select{font-size:14px!important;min-height:44px;min-width:100%;}
+  .library-card-actions .mini-button{flex:1;min-height:42px;font-size:13px}
+  .weekly-schedule{grid-template-columns:1fr;gap:10px}
+  .day-column{padding:14px;border-radius:14px}.day-column h4{font-size:14px}
+  .planned-food{font-size:13px;line-height:1.4;padding:11px}
+  .risk-grid{grid-template-columns:1fr;gap:11px}.risk-column{padding:15px;border-radius:14px}.risk-column h4{font-size:16px}.risk-food{font-size:13px;padding:10px 0}
+  .planner-toolbar{padding:15px}.planner-add{display:flex;flex-direction:column;gap:10px}.planner-add>*{width:100%;flex:auto}
+  .mobile-bottom-nav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;z-index:30;left:0;right:0;bottom:0;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:#fffefa;border-top:1px solid #dce6df;box-shadow:0 -5px 22px #29454212}
+  .mobile-nav-item{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:54px;border:0;background:transparent;color:#667b74;border-radius:12px}
+  .mobile-nav-item span{font-size:22px;line-height:1.1}.mobile-nav-item small{font-size:11px;font-weight:700;letter-spacing:.1px}
+  .mobile-nav-item.active{background:#e7f0eb;color:#315f5b}
+  .mobile-more-menu{display:flex;position:fixed;z-index:31;right:10px;bottom:80px;width:min(250px,calc(100vw - 20px));padding:8px;flex-direction:column;gap:4px;background:#fffefa;border:1px solid #dce6df;border-radius:15px;box-shadow:0 12px 35px #203f3d30}
+  .mobile-more-menu[hidden]{display:none}
+  .mobile-more-menu button{border:0;background:transparent;text-align:left;padding:13px 12px;min-height:46px;border-radius:9px;font-size:14px;color:#294542}
+  .mobile-more-menu button:active{background:#e7f0eb}
+  .entry-dialog{width:calc(100vw - 18px);max-width:none;max-height:90dvh;border-radius:18px}
+  #entryForm{padding:18px}.field-grid,.dynamic-grid{grid-template-columns:1fr;gap:12px}.field-grid .full-field,.dynamic-grid .wide{grid-column:auto}
+  .dialog-heading h2{font-size:21px}.dialog-footer{position:sticky;bottom:0;background:#fffefa;padding-top:12px}
+  footer{padding-bottom:14px;font-size:11px;line-height:1.5}
+}
+@media(max-width:380px){.topbar{align-items:flex-start}.topbar h1{font-size:19px}.subhead{max-width:190px}.top-actions{gap:4px}.top-actions .button{width:36px!important;min-width:36px}.top-actions #exportJsonBtn,.top-actions #importJsonBtn{width:auto!important;min-width:0;padding:8px 9px;font-size:11px}.stat-card{padding:13px 11px}.stat-label{font-size:12px}}
+
+/* Bottle-feeding quick log */
+.type-dot.bottle{background:#5f9b8c}
+.bottle-stat{font:inherit;text-align:left;color:var(--ink);cursor:pointer;min-width:0}
+.bottle-stat:focus-visible,.floating-bottle-button:focus-visible{outline:3px solid #9fc7b6;outline-offset:3px}
+.bottle-stat:hover{border-color:#9bb9aa;transform:translateY(-1px)}
+.bottle-live-panel{border-color:#cbded3;background:linear-gradient(135deg,#fbfdfb,#f0f6f1)}
+.bottle-day-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 16px}
+.bottle-summary-card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:7px;color:var(--muted);font-size:12px}
+.bottle-summary-card b{font:800 23px Manrope,sans-serif;color:var(--green-dark)}
+.bottle-summary-card small{font:600 13px inherit;color:var(--muted)}
+.floating-bottle-button{position:fixed;z-index:28;right:24px;bottom:22px;border:0;border-radius:999px;background:var(--green);color:white;padding:13px 19px;box-shadow:0 8px 25px #234a3a35;font-weight:800;font-size:13px;display:flex;align-items:center;gap:7px}
+.floating-bottle-button.is-running{background:#b77769}
+@media(max-width:700px){
+  .bottle-day-summary{grid-template-columns:1fr 1fr;gap:9px}
+  .bottle-summary-card{padding:13px;border-radius:13px;font-size:12px}
+  .bottle-summary-card b{font-size:20px}
+  .floating-bottle-button{right:12px;bottom:calc(82px + env(safe-area-inset-bottom));min-height:46px;padding:11px 15px;font-size:13px;box-shadow:0 5px 18px #234a3a35}
+}
+.bottle-page-actions{display:flex;gap:9px;flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:700px){.bottle-page-actions{display:grid;grid-template-columns:1fr 1fr;margin-top:12px}.bottle-page-actions .button{min-height:46px;font-size:13px;padding:9px}}
+
+/* Final interaction + visual hierarchy pass */
+.stat-link{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;appearance:none;-webkit-appearance:none;transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease}
+.stat-link:hover,.stat-link:focus-visible,.bottle-stat:hover,.bottle-stat:focus-visible{transform:translateY(-2px);border-color:#a9c5b8;box-shadow:0 9px 24px rgba(47,82,76,.12);outline:none}
+.stat-link:focus-visible,.bottle-stat:focus-visible{outline:3px solid #c8ddd1;outline-offset:2px}
+.stat-link .stat-note,.bottle-stat .stat-note{color:#52736b;font-weight:600}
+.stat-link:after,.bottle-stat:after{pointer-events:none}
+@media(min-width:701px){
+ .topbar{padding:22px 25px;margin-bottom:14px;background:linear-gradient(115deg,#e8f1e9 0%,#fbf8ed 78%);border:1px solid #dfe8df;border-radius:20px}
+ .topbar h1{font-size:30px}
+ .main-nav{padding:6px;gap:5px;border:1px solid #e1e9e1;border-radius:16px;background:#fffefa;box-shadow:0 5px 18px rgba(47,82,76,.06)}
+ .nav-tab{border:0;border-radius:11px;padding:13px 15px}
+ .nav-tab.active{background:#e5f0e9;color:#376c64}
+}
+@media(max-width:700px){
+ .app-shell{padding-bottom:112px}
+ .topbar{box-shadow:0 5px 18px rgba(47,82,76,.06)}
+ .welcome-row{box-shadow:0 5px 18px rgba(47,82,76,.045)}
+ .stat-card{min-width:0;min-height:116px;padding:15px 13px;border:1px solid #dfe8df;background:#fffefa}
+ .stat-card strong{font-size:29px}
+ .stat-label{font-size:13px;line-height:1.3;min-height:32px}
+ .stat-note{font-size:11px;line-height:1.35}
+ .mobile-bottom-nav{background:rgba(255,254,250,.97);border-top:1px solid #dfe8df;box-shadow:0 -8px 25px rgba(47,82,76,.08);backdrop-filter:blur(14px)}
+ .mobile-nav-item{color:#718780}
+ .mobile-nav-item.active{color:#3d756d}
+ .mobile-nav-item.active span{background:#e3efe8;border-radius:12px;padding:4px 13px}
+ .mobile-more-menu{background:#fffefa;border:1px solid #dfe8df;box-shadow:0 12px 32px rgba(47,82,76,.16);border-radius:16px}
+ .floating-bottle-button{box-shadow:0 8px 22px rgba(47,82,76,.22)}
+}
+
+
+/* Hard mobile date-control layout fix: reserve a dedicated grid cell for each control. */
+@media (max-width: 600px) {
+  .date-controls {
+    display: grid !important;
+    grid-template-columns: 38px minmax(0, 1fr) 38px 58px !important;
+    grid-template-rows: 44px !important;
+    align-items: center !important;
+    justify-content: stretch !important;
+    gap: 6px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+  }
+  .date-controls #prevPeriod { grid-column: 1 !important; grid-row: 1 !important; width: 38px !important; min-width: 0 !important; }
+  .date-controls #anchorDate { grid-column: 2 !important; grid-row: 1 !important; display: block !important; width: 100% !important; min-width: 0 !important; max-width: 100% !important; box-sizing: border-box !important; }
+  .date-controls #anchorDate {
+    border: 2px solid #b9cec2 !important;
+    outline: 1px solid rgba(185,206,194,.35) !important;
+    outline-offset: -1px !important;
+    border-radius: 10px !important;
+    background-color: #fffefa !important;
+    color: #294542 !important;
+    -webkit-appearance: none !important;
+    appearance: none !important;
+    padding: 8px 9px !important;
+    min-height: 42px !important;
+    box-shadow: inset 0 1px 2px rgba(41,69,66,.05) !important;
+  }
+  .date-controls #anchorDate:focus { border: 2px solid #789b8d !important; outline: 2px solid rgba(120,155,141,.18) !important; outline-offset: 1px !important; box-shadow: 0 0 0 3px rgba(120,155,141,.12) !important; }
+  .date-controls #nextPeriod { grid-column: 3 !important; grid-row: 1 !important; width: 38px !important; min-width: 0 !important; justify-self: stretch !important; }
+  .date-controls #todayBtn { grid-column: 4 !important; grid-row: 1 !important; width: 58px !important; min-width: 0 !important; padding-left: 4px !important; padding-right: 4px !important; justify-self: stretch !important; white-space: nowrap !important; }
+  .date-controls .date-label { display: none !important; }
+}
+</style>
 </head>
 <body>
+<div style="background:#e8efeb;color:#294542;text-align:center;padding:7px 10px;font:600 12px system-ui">PHONE TEST BUILD · Data stays in this browser on this device</div>
   <div class="app-shell">
     <header class="topbar">
       <div>
         <p class="eyebrow">CARE JOURNAL</p>
         <h1>Ellodi's tracker</h1>
-        <p class="subhead">Food · reactions · bowel movements · medications</p>
+        <p class="subhead">Food · bottle feeds · reactions · bowel movements · medications</p>
       </div>
       <div class="top-actions">
-        <button class="button button-quiet" id="exportJsonBtn" type="button">Backup data</button>
-        <button class="button button-quiet" id="importJsonBtn" type="button">Restore</button>
+        <button class="button button-quiet" id="exportJsonBtn" type="button" aria-label="Download a backup of tracker data">Backup</button>
+        <button class="button button-quiet" id="importJsonBtn" type="button" aria-label="Restore tracker data from a backup">Restore</button>
         <button class="button button-primary" id="addEntryTop" type="button">＋ Add entry</button>
       </div>
     </header>
@@ -25,6 +336,7 @@
     <nav class="main-nav" aria-label="Main navigation">
       <button class="nav-tab active" data-tab="overview">Overview</button>
       <button class="nav-tab" data-tab="food">Food & feeds</button>
+      <button class="nav-tab" data-tab="bottles">Bottle feeds</button>
       <button class="nav-tab" data-tab="library">Food library</button>
       <button class="nav-tab" data-tab="planner">Weekly planner</button>
       <button class="nav-tab" data-tab="reactions">Reactions</button>
@@ -59,10 +371,12 @@
           <button class="button button-primary" id="addEntryOverview">＋ Log something</button>
         </div>
         <div class="stat-grid">
-          <article class="stat-card"><span class="stat-label">Food & feeds</span><strong id="foodCount">0</strong><span class="stat-note">logged entries</span></article>
-          <article class="stat-card stat-alert"><span class="stat-label">Reactions</span><strong id="reactionCount">0</strong><span class="stat-note">logged episodes</span></article>
-          <article class="stat-card"><span class="stat-label">Last bowel movement</span><strong id="bmCount">—</strong><span class="stat-note">most recent log</span></article>
-          <article class="stat-card"><span class="stat-label">Medication doses</span><strong id="medCount">0</strong><span class="stat-note">logged doses</span></article>
+          <button class="stat-card stat-link" id="foodCountCard" type="button" aria-label="Open food library"><span class="stat-label">Unique foods tried</span><strong id="foodCount">0</strong><span class="stat-note">all-time foods · tap to view</span></button>
+          <button class="stat-card stat-alert stat-link" id="reactionCountCard" type="button" aria-label="Open reaction log"><span class="stat-label">Reaction episodes</span><strong id="reactionCount">0</strong><span class="stat-note">all-time episodes · tap to view</span></button>
+          <button class="stat-card stat-link" id="bmCountCard" type="button" aria-label="Open bowel movement log"><span class="stat-label">Last bowel movement</span><strong id="bmCount">—</strong><span class="stat-note">most recent log · tap to view</span></button>
+          <button class="stat-card stat-link" id="medCountCard" type="button" aria-label="Open medication log"><span class="stat-label">Medication doses</span><strong id="medCount">0</strong><span class="stat-note">logged doses · tap to view</span></button>
+          <button class="stat-card bottle-stat" id="bottleCountCard" type="button"><span class="stat-label">Bottle feeds today</span><strong id="bottleCount">0</strong><span class="stat-note">tap to view feeding log</span></button>
+          <button class="stat-card bottle-stat" id="bottleVolumeCard" type="button"><span class="stat-label">Milk consumed today</span><strong id="bottleVolume">0 mL</strong><span class="stat-note" id="bottleOunces">0.0 oz · tap to view</span></button>
         </div>
         <div class="content-grid">
           <section class="panel">
@@ -71,6 +385,7 @@
           </section>
           <aside class="panel quick-panel">
             <p class="eyebrow">QUICK LOG</p><h3>What would you like to add?</h3>
+            <button class="quick-action" id="quickBottleAction" type="button"><span class="quick-icon mint">◉</span><span><b id="quickBottleLabel">Start bottle feed</b><small id="quickBottleHelp">Capture the time with one tap</small></span><span class="arrow">›</span></button>
             <button class="quick-action" data-open-type="food"><span class="quick-icon peach">＋</span><span><b>Food or feed</b><small>Food, milk, amount and notes</small></span><span class="arrow">›</span></button>
             <button class="quick-action" data-open-type="reaction"><span class="quick-icon rose">!</span><span><b>Reaction or symptom</b><small>Timing, symptoms and severity</small></span><span class="arrow">›</span></button>
             <button class="quick-action" data-open-type="bm"><span class="quick-icon mint">↗</span><span><b>Bowel movement</b><small>Color, consistency and mucus</small></span><span class="arrow">›</span></button>
@@ -84,14 +399,21 @@
         </section>
       </section>
 
+      <section class="page" id="page-bottles">
+        <div class="section-title"><div><p class="eyebrow">MILK INTAKE</p><h2>Bottle feeding</h2><p class="muted">Start and finish a feed with one tap. Add amounts now or edit the details later.</p></div><div class="bottle-page-actions"><button class="button button-secondary" id="addPastBottle" type="button">＋ Add past bottle</button><button class="button button-primary" id="bottlePageAction" type="button">Start bottle feed</button></div></div>
+        <section class="panel bottle-live-panel" id="bottleLivePanel"><div class="panel-heading"><div><p class="eyebrow">QUICK TIMER</p><h3 id="bottleLiveTitle">Ready when you are</h3></div><span class="soft-tag" id="bottleLiveStatus">Not started</span></div><p class="muted" id="bottleLiveText">Tap Start bottle feed when Ellodi begins drinking. The app records the exact time.</p></section>
+        <div class="bottle-day-summary" id="bottleDaySummary"></div>
+        <div class="panel"><div class="panel-heading"><div><p class="eyebrow">FEEDING HISTORY</p><h3>Logged bottles</h3></div><span class="soft-tag" id="bottleRangeLabel">Selected period</span></div><div id="bottleList" class="record-list"></div></div>
+      </section>
       <section class="page" id="page-food">
         <div class="section-title"><div><p class="eyebrow">INTAKE HISTORY</p><h2>Food & feeds</h2><p class="muted">Record what Ellodi had, how much, and any context.</p></div><button class="button button-primary" data-open-type="food">＋ Add food / feed</button></div>
         <div id="foodList" class="record-list"></div>
       </section>
       <section class="page" id="page-library">
         <div class="section-title"><div><p class="eyebrow">FOOD TOLERANCE DATABASE</p><h2>Food library</h2><p class="muted">Keep each food's introduction and tolerance status easy to find.</p></div><button class="button button-primary" id="addLibraryFood">＋ Add food</button></div>
+        <div class="library-intro"><span class="library-leaf">✿</span><div><strong>A gentle place to keep Ellodi’s food story.</strong><p>Browse by food family, then update each food as you learn more.</p></div></div>
         <div class="library-summary" id="librarySummary"></div>
-        <div class="search-row library-search"><input id="librarySearch" type="search" placeholder="Find a food…"><span class="muted" id="libraryCount"></span></div>
+        <div class="library-tools"><label class="library-searchbox"><span>⌕</span><input id="librarySearch" type="search" placeholder="Search foods or notes…"></label><span class="muted" id="libraryCount"></span></div>
         <div id="foodLibraryList" class="record-list"></div>
       </section>
       <section class="page" id="page-planner">
@@ -135,6 +457,17 @@
         <div id="doctorReport" class="report-output"><div class="empty-state">Choose a date range and generate a report.</div></div>
       </section>
     </main>
+    <nav class="mobile-bottom-nav" aria-label="Mobile navigation">
+      <button class="mobile-nav-item active" data-mobile-tab="overview"><span aria-hidden="true">⌂</span><small>Today</small></button>
+      <button class="mobile-nav-item" data-mobile-tab="library"><span aria-hidden="true">✿</span><small>Food</small></button>
+      <button class="mobile-nav-item" data-mobile-tab="planner"><span aria-hidden="true">▦</span><small>Planner</small></button>
+      <button class="mobile-nav-item" data-mobile-tab="reactions"><span aria-hidden="true">≋</span><small>Logs</small></button>
+      <button class="mobile-nav-item" id="mobileMoreBtn" type="button"><span aria-hidden="true">•••</span><small>More</small></button>
+    </nav>
+    <div class="mobile-more-menu" id="mobileMoreMenu" hidden aria-label="More sections">
+      <button data-mobile-tab="food">Food & feeds</button><button data-mobile-tab="bottles">Bottle feeding</button><button data-mobile-tab="bowel">Bowel movements</button><button data-mobile-tab="medications">Medications</button><button data-mobile-tab="doctor">Doctor report</button>
+    </div>
+    <button class="floating-bottle-button" id="floatingBottleAction" type="button" aria-label="Start bottle feed">＋ <span id="floatingBottleLabel">Bottle</span></button>
     <footer><span>Ellodi's private care journal</span><span>Private on this device · Back up regularly</span></footer>
   </div>
 
@@ -158,6 +491,7 @@
       <input type="hidden" id="libraryFoodId">
       <div class="field-grid">
         <label class="full-field">Food name<input id="libraryFoodName" required placeholder="e.g. pear"></label>
+        <label>Food category<select id="libraryFoodCategory"><option>Fruit</option><option>Vegetable</option><option>Grain & starch</option><option>Protein</option><option>Dairy & alternatives</option><option>Other</option></select></label>
         <label>Status<select id="libraryFoodStatus"><option value="untested">Untested</option><option value="introduced">Introduced</option><option value="tolerated">Tolerated</option><option value="suspected">Suspected trigger</option><option value="confirmed">Confirmed trigger</option></select></label>
         <label>Date first introduced<input id="libraryFoodDate" type="date"></label>
         <label class="full-field">Notes<textarea id="libraryFoodNotes" rows="3" placeholder="Preparation, amount tried, number of exposures, symptoms or clinician guidance…"></textarea></label>
@@ -167,6 +501,312 @@
   </dialog>
   <dialog id="medScheduleDialog" class="entry-dialog"><form id="medScheduleForm" method="dialog"><div class="dialog-heading"><div><p class="eyebrow">MEDICATION PLAN</p><h2 id="medScheduleTitle">Add medication reminder</h2></div><button type="button" class="icon-button" id="closeMedSchedule" aria-label="Close">×</button></div><input type="hidden" id="medScheduleId"><div class="field-grid"><label class="full-field">Medication name<input id="scheduleMedName" required placeholder="e.g. prescribed medication"></label><label>Dose<input id="scheduleMedDose" placeholder="e.g. 2 mL"></label><label>Reminder times<input id="scheduleMedTimes" required placeholder="08:00, 20:00"></label><label class="full-field">Instructions / notes<textarea id="scheduleMedNotes" rows="2" placeholder="As prescribed…"></textarea></label><label class="checkbox-label"><input id="scheduleMedEnabled" type="checkbox" checked> Reminders active</label><label class="checkbox-label"><input id="scheduleMedNotify" type="checkbox" checked> Browser notification</label></div><p class="small muted">Enter times in 24-hour format, separated by commas (for example: 08:00, 14:00, 20:00).</p><div class="dialog-footer"><button type="button" class="button button-quiet" id="cancelMedSchedule">Cancel</button><button type="submit" class="button button-primary">Save reminder</button></div></form></dialog>
   <input type="file" id="importFile" accept="application/json,.json" hidden>
-  <script src="app.js"></script>
+  <script>
+(() => {
+  "use strict";
+  const STORAGE_KEY = "ellodi-care-tracker-v1";
+  const $ = (id) => document.getElementById(id);
+  const today = () => { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
+  let entries = loadEntries();
+  let foods = loadFoods();
+  let plannedTrials = loadPlans();
+  let medicationSchedules = loadMedicationSchedules();
+  let activeBottle = loadActiveBottle();
+  let bmThresholdHours = Number(localStorage.getItem("ellodi-bm-threshold-hours") || 48);
+  let period = "day";
+  let anchor = today();
+  let activeTab = "overview";
+
+  function loadEntries(){ try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); } catch { return []; } }
+  function loadFoods(){ try { const v=JSON.parse(localStorage.getItem("ellodi-food-library-v1") || "[]"); return Array.isArray(v)?v:[]; } catch { return []; } }
+  function loadPlans(){ try { return JSON.parse(localStorage.getItem("ellodi-weekly-plans-v1") || "[]"); } catch { return []; } }
+  function loadMedicationSchedules(){ try { const v=JSON.parse(localStorage.getItem("ellodi-medication-schedules-v1") || "[]"); return Array.isArray(v)?v:[]; } catch { return []; } }
+  function loadActiveBottle(){try{return JSON.parse(localStorage.getItem("ellodi-active-bottle-v1")||"null");}catch{return null;}}
+  const researchSource = "FAST 2025 – Weaning Following an FPIES Diagnosis (Groetch et al., 2025)";
+  const starterRiskFoods = [
+    ...["Lamb","Beef","Pork","Bison","Tree nuts","Seeds","Quinoa","Millet","Amaranth","Broccoli","Cauliflower","Parsnip","Turnip","Beet","Spinach","Zucchini","Tomato","Blueberries","Plum","Raspberries","Grape","Strawberry","Watermelon"].map(name=>({name,risk:"low"})),
+    ...["Peanut","Wheat","Corn"].map(name=>({name,risk:"moderate"})),
+    ...["Cow's milk","Goat milk","Sheep milk","Soy","Pea milk","Oat milk","Rice milk","Fish","Poultry (chicken, turkey)","Egg","Rice","Oats","Green pea","Sweet potato","Avocado","Banana"].map(name=>({name,risk:"high"}))
+  ];
+  function ensureRiskLibrary(){let changed=false;starterRiskFoods.forEach(seed=>{if(!foods.some(f=>f.name.toLowerCase()===seed.name.toLowerCase())){foods.push({id:uid(),name:seed.name,status:"untested",risk:seed.risk,outcome:"unknown",source:researchSource,sourceDate:"2025",isReference:true});changed=true;}else{const f=foods.find(x=>x.name.toLowerCase()===seed.name.toLowerCase());if(!f.risk){f.risk=seed.risk;f.source=researchSource;f.sourceDate="2025";f.isReference=true;changed=true;}}});if(changed)localStorage.setItem("ellodi-food-library-v1",JSON.stringify(foods));}
+  function saveFoods(){ localStorage.setItem("ellodi-food-library-v1", JSON.stringify(foods)); renderFoodLibrary(); renderPlanner(); }
+  function savePlans(){localStorage.setItem("ellodi-weekly-plans-v1",JSON.stringify(plannedTrials));renderPlanner();}
+  function save(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(entries)); renderAll(); }
+  function saveMedicationSchedules(){localStorage.setItem("ellodi-medication-schedules-v1",JSON.stringify(medicationSchedules));renderMedicationSchedules();}
+  function latestBM(){return entries.filter(e=>e.type==="bm").sort(sortNewest)[0]||null;}
+  function renderBMReminder(){const sel=$("bmThreshold");if(!sel)return;sel.value=String(bmThresholdHours);const last=latestBM(),status=$("bmReminderStatus");if(!last){status.innerHTML='<span class="status-pill">No bowel movement logged yet</span><p class="small muted">The reminder starts after you log the first bowel movement.</p>';return;}const then=new Date(last.date+"T"+(last.time||"00:00")+":00"),hours=Math.max(0,(Date.now()-then.getTime())/3600000),remaining=bmThresholdHours-hours;status.innerHTML=remaining>0?`<span class="reminder-ok">Last logged ${esc(prettyDate(last.date))} at ${esc(prettyTime(last.time))}</span><p class="small muted">${Math.floor(hours)} hours elapsed · reminder in about ${Math.ceil(remaining)} hours.</p>`:`<span class="reminder-due">Reminder threshold reached</span><p class="small muted">${Math.floor(hours)} hours since the last logged bowel movement. This is a tracking prompt, not a medical assessment.</p>`;}
+
+  function uid(){ return (crypto.randomUUID ? crypto.randomUUID() : Date.now()+"-"+Math.random().toString(16).slice(2)); }
+  function esc(v){ return String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+  function prettyDate(d){ if(!d)return ""; return new Date(d+"T12:00:00").toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"}); }
+  function prettyTime(t){ if(!t)return ""; const [h,m]=t.split(":").map(Number); const d=new Date(); d.setHours(h,m,0,0); return d.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"}); }
+  function dateTime(e){ return `${prettyDate(e.date)} · ${prettyTime(e.time)}`; }
+  function startOfWeek(d){const x=new Date(d+"T12:00:00");const day=(x.getDay()+6)%7;x.setDate(x.getDate()-day);return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,"0")}-${String(x.getDate()).padStart(2,"0")}`;}
+  function bounds(){if(period==="day")return [anchor,anchor];if(period==="week"){const s=startOfWeek(anchor),d=new Date(s+"T12:00:00");d.setDate(d.getDate()+6);return [s,`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`];}const d=new Date(anchor+"T12:00:00");return [`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-01`,`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${new Date(d.getFullYear(),d.getMonth()+1,0).getDate()}`];}
+  function inRange(e,from,to){return e.date>=from&&e.date<=to;}
+  function currentEntries(){const [a,b]=bounds();return entries.filter(e=>inRange(e,a,b)).sort(sortNewest);}
+  function sortNewest(a,b){return (b.date+" "+b.time).localeCompare(a.date+" "+a.time);}
+  function rangeLabel(){const [a,b]=bounds();return a===b?prettyDate(a):`${prettyDate(a)} – ${prettyDate(b)}`;}
+  function typeName(t){return ({food:"Food / feed",bottle:"Bottle feed",reaction:"Reaction",bm:"Bowel movement",med:"Medication"})[t]||t;}
+  function titleFor(e){return ({food:e.name||"Food / feed",bottle:e.milkType||"Bottle feed",reaction:e.symptoms||"Reaction / symptoms",bm:"Bowel movement",med:e.medName||"Medication"})[e.type]||"Entry";}
+  function detailFor(e){
+    if(e.type==="food")return [e.kind,e.amount&&`Amount: ${e.amount}`,e.response&&`Response: ${e.response}`].filter(Boolean).join(" · ");
+    if(e.type==="bottle")return [e.amountConsumed!==""&&e.amountConsumed!=null&&`Consumed: ${e.amountConsumed} mL (${(Number(e.amountConsumed)/29.5735).toFixed(1)} oz)`,e.amountOffered!==""&&e.amountOffered!=null&&`Offered: ${e.amountOffered} mL`,e.endTime&&`Duration: ${bottleDuration(e)}${e.endDate&&e.endDate!==e.date?` · ended ${prettyDate(e.endDate)}`:""}`].filter(Boolean).join(" · ");
+    if(e.type==="reaction")return [e.trigger&&`Possible trigger: ${e.trigger}`,e.onset&&`Onset: ${e.onset}`,e.severity&&`Severity: ${e.severity}`,e.duration&&`Duration: ${e.duration}`].filter(Boolean).join(" · ");
+    if(e.type==="bm")return [e.color&&`Color: ${e.color}`,e.consistency&&`Consistency: ${e.consistency}`,e.mucus&&`Mucus: ${e.mucus}`,e.blood&&`Blood: ${e.blood}`].filter(Boolean).join(" · ");
+    return [e.dose&&`Dose: ${e.dose}`,e.route&&`Route: ${e.route}`,e.doseStatus&&`Status: ${e.doseStatus}`].filter(Boolean).join(" · ");
+  }
+  function renderAll(){renderOverview();renderLists();renderSearch();renderFoodLibrary();renderPlanner();renderBottleUI();$("anchorDate").value=anchor;document.querySelectorAll(".period-button").forEach(b=>b.classList.toggle("active",b.dataset.period===period));}
+  function renderOverview(){
+    const list=currentEntries(),[a,b]=bounds();
+    $("rangeTitle").textContent=period==="day"?"Daily snapshot":period==="week"?"Weekly snapshot":"Monthly snapshot";
+    $("rangeSubtitle").textContent=rangeLabel();
+    $("activityRange").textContent=period==="day"?"Selected day":period==="week"?"Selected week":"Selected month";
+    const triedFoods = new Set(entries.filter(e=>e.type==="food" && e.name).map(e=>e.name.trim().toLowerCase()));
+    $("foodCount").textContent=triedFoods.size;
+    $("reactionCount").textContent=entries.filter(e=>e.type==="reaction").length;
+    const lastBM=latestBM();$("bmCount").textContent=lastBM?prettyDate(lastBM.date):"—";
+    $("medCount").textContent=list.filter(e=>e.type==="med").length;
+    const todaysBottles=entries.filter(e=>e.type==="bottle"&&e.date===anchor&&e.endTime);
+    const totalMl=todaysBottles.reduce((sum,e)=>sum+(Number(e.amountConsumed)||0),0);
+    const bottleCountLabel=$("bottleCountCard")?.querySelector(".stat-label");if(bottleCountLabel)bottleCountLabel.textContent=anchor===today()?"Bottle feeds today":`Bottle feeds · ${prettyDate(anchor)}`;
+    const bottleVolumeLabel=$("bottleVolumeCard")?.querySelector(".stat-label");if(bottleVolumeLabel)bottleVolumeLabel.textContent=anchor===today()?"Milk consumed today":`Milk consumed · ${prettyDate(anchor)}`;
+    $("bottleCount").textContent=todaysBottles.length;$("bottleVolume").textContent=`${Math.round(totalMl)} mL`;$("bottleOunces").textContent=`${(totalMl/29.5735).toFixed(1)} oz · tap to view`;
+    $("activityList").innerHTML=list.length?list.map(activityHTML).join(""):'<div class="empty-state">Nothing logged in this period yet. Use Quick Log to add the first entry.</div>';
+  }
+  function activityHTML(e){return `<div class="activity-item"><span class="type-dot ${e.type}"></span><time class="activity-time">${esc(prettyTime(e.time))}</time><div class="activity-main"><b>${esc(titleFor(e))}</b><p>${esc(detailFor(e))}${e.notes?" · "+esc(e.notes):""}</p></div></div>`;}
+  function cardHTML(e){return `<article class="record-card"><span class="type-dot ${e.type}"></span><div class="record-content"><div class="record-meta"><time>${esc(dateTime(e))}</time><span class="record-type">${esc(typeName(e.type))}</span></div><h4>${esc(titleFor(e))}</h4>${detailFor(e)?`<p>${esc(detailFor(e))}</p>`:""}${e.notes?`<p class="notes">${esc(e.notes)}</p>`:""}</div><div class="record-actions"><button class="mini-button" data-edit="${esc(e.id)}">Edit</button><button class="mini-button" data-delete="${esc(e.id)}">Delete</button></div></article>`;}
+  function renderLists(){renderBMReminder();renderMedicationSchedules();const list=currentEntries();for(const [type,id] of [["food","foodList"],["bottle","bottleList"],["reaction","reactionList"],["bm","bmList"],["med","medList"]]){const subset=list.filter(e=>e.type===type);$(id).innerHTML=subset.length?subset.map(cardHTML).join(""):'<div class="panel empty-state">No entries in this date range.</div>';}}
+  function allSearchText(e){return [e.date,e.time,e.type,...Object.values(e)].join(" ").toLowerCase();}
+  function renderSearch(){const q=$("globalSearch").value.trim().toLowerCase();if(!q){$("searchResults").innerHTML='<p class="muted">Search all saved entries, not just the selected date range.</p>';$("searchCount").textContent="";return;}const found=entries.filter(e=>allSearchText(e).includes(q)).sort(sortNewest).slice(0,60);$("searchCount").textContent=`${found.length} match${found.length===1?"":"es"}${found.length===60?" (first 60)":""}`;$("searchResults").innerHTML=found.length?found.map(e=>`<div class="search-result"><time>${esc(dateTime(e))}</time><div><b>${esc(titleFor(e))} · ${esc(typeName(e.type))}</b><p>${esc(detailFor(e))} ${esc(e.notes||"")}</p></div></div>`).join(""):'<p class="empty-state">No matching entries found.</p>';}
+
+  const foodStatuses = {untested:"Untested",introduced:"Introduced",tolerated:"Tolerated",suspected:"Suspected trigger",confirmed:"Confirmed trigger"};
+  const libraryCategories = ["Fruit","Vegetable","Grain & starch","Protein","Dairy & alternatives","Other"];
+  function foodCategory(food){
+    if(food.category && libraryCategories.includes(food.category)) return food.category;
+    const n=food.name.toLowerCase();
+    const match=(words)=>words.some(w=>n.includes(w));
+    if(match(["apple","pear","banana","blueberr","strawberr","raspberr","blackberr","melon","cantel","cantaloupe","peach","plum","mango","avocado","grape","orange","kiwi","pineapple","fruit"])) return "Fruit";
+    if(match(["carrot","pumpkin","squash","sweet potato","potato","broccoli","cauliflower","spinach","pea","green bean","zucchini","cucumber","tomato","vegetable","yam"])) return "Vegetable";
+    if(match(["oat","rice","wheat","barley","quinoa","corn","cereal","pasta","bread","millet","grain"])) return "Grain & starch";
+    if(match(["chicken","turkey","beef","pork","lamb","fish","salmon","cod","egg","peanut","almond","lentil","bean","tofu","meat","protein"])) return "Protein";
+    if(match(["milk","yogurt","cheese","dairy","formula","whey","casein"])) return "Dairy & alternatives";
+    return "Other";
+  }
+  function renderFoodLibrary(){
+    const counts=Object.entries(foodStatuses).map(([key,label])=>({key,label,count:foods.filter(f=>f.status===key).length}));
+    const total=foods.length, tried=foods.filter(f=>["introduced","tolerated","suspected","confirmed"].includes(f.status)).length;
+    $("librarySummary").innerHTML=`<div class="library-stat featured"><span>Foods saved</span><b>${total}</b></div><div class="library-stat"><span>Introduced</span><b>${tried}</b></div><div class="library-stat"><span>Tolerated</span><b>${foods.filter(f=>f.status==="tolerated").length}</b></div><div class="library-stat"><span>Need a first try</span><b>${foods.filter(f=>f.status==="untested").length}</b></div>`;
+    const query=($("librarySearch").value||"").trim().toLowerCase();
+    const shown=foods.filter(f=>(f.name+" "+(f.notes||"")).toLowerCase().includes(query)).sort((a,b)=>a.name.localeCompare(b.name));
+    $("libraryCount").textContent=`${shown.length} of ${total} foods`;
+    const groups=libraryCategories.map(category=>({category,items:shown.filter(f=>foodCategory(f)===category)})).filter(g=>g.items.length);
+    const icons={"Fruit":"◒","Vegetable":"❋","Grain & starch":"✳","Protein":"◈","Dairy & alternatives":"❀","Other":"✦"};
+    $("foodLibraryList").innerHTML=groups.length?groups.map(group=>`<section class="food-category-group"><div class="food-category-heading"><span class="category-icon">${icons[group.category]}</span><div><h3>${group.category}</h3><small>${group.items.length} food${group.items.length===1?"":"s"}</small></div></div><div class="food-category-grid">${group.items.map(f=>`<article class="library-card"><div class="library-card-main"><div class="library-card-title"><h4>${esc(f.name)}</h4><span class="status-pill status-${esc(f.status)}">${esc(foodStatuses[f.status]||"Untested")}</span></div>${f.risk?`<span class="research-chip">Research group · ${esc(f.risk)}</span>`:""}${f.outcome&&f.outcome!=="unknown"?`<p class="library-outcome"><span class="outcome-dot outcome-${esc(f.outcome)}"></span>${esc(({green:"No reaction observed",orange:"Uncertain symptoms",red:"Reaction recorded"})[f.outcome]||f.outcome)}</p>`:""}${f.date?`<p class="library-detail">First introduced · ${esc(prettyDate(f.date))}</p>`:""}${f.notes?`<p class="library-detail library-notes">${esc(f.notes)}</p>`:""}</div><div class="library-card-actions"><select aria-label="Change status for ${esc(f.name)}" data-food-status="${esc(f.id)}">${Object.entries(foodStatuses).map(([k,v])=>`<option value="${k}" ${f.status===k?"selected":""}>${esc(v)}</option>`).join("")}</select><button class="mini-button" data-food-edit="${esc(f.id)}">Edit details</button><button class="mini-button" data-food-delete="${esc(f.id)}">Delete</button></div></article>`).join("")}</div></section>`).join(""):'<div class="panel empty-state">No foods match that search. Try another name or add a food to begin your library.</div>';
+  }
+  function openFoodDialog(food=null){
+    $("foodForm").reset();$("libraryFoodId").value=food?.id||"";
+    $("foodDialogTitle").textContent=food?"Edit food":"Add a food";
+    $("libraryFoodName").value=food?.name||"";$("libraryFoodCategory").value=foodCategory(food||{name:""});$("libraryFoodStatus").value=food?.status||"untested";
+    $("libraryFoodDate").value=food?.date||"";$("libraryFoodNotes").value=food?.notes||"";
+    $("foodDialog").showModal();
+  }
+  $("addLibraryFood").addEventListener("click",()=>openFoodDialog());
+  $("foodForm").addEventListener("submit",ev=>{
+    ev.preventDefault();
+    const id=$("libraryFoodId").value||uid();
+    const previous=foods.find(f=>f.id===id)||{};
+    const item={...previous,id,name:$("libraryFoodName").value.trim(),category:$("libraryFoodCategory").value,status:$("libraryFoodStatus").value,date:$("libraryFoodDate").value,notes:$("libraryFoodNotes").value.trim()};
+    const index=foods.findIndex(f=>f.id===id);if(index>=0)foods[index]=item;else foods.push(item);
+    $("foodDialog").close();saveFoods();
+  });
+  $("closeFoodDialog").addEventListener("click",()=>$("foodDialog").close());
+  $("cancelFoodDialog").addEventListener("click",()=>$("foodDialog").close());
+  $("librarySearch").addEventListener("input",renderFoodLibrary);
+  document.addEventListener("change",ev=>{
+    const select=ev.target.closest("[data-food-status]");
+    if(select){const item=foods.find(f=>f.id===select.dataset.foodStatus);if(item){item.status=select.value;saveFoods();}}
+  });
+  document.addEventListener("click",ev=>{
+    const edit=ev.target.closest("[data-food-edit]"),del=ev.target.closest("[data-food-delete]");
+    if(edit){const item=foods.find(f=>f.id===edit.dataset.foodEdit);if(item)openFoodDialog(item);}
+    if(del){const item=foods.find(f=>f.id===del.dataset.foodDelete);if(item&&confirm(`Delete ${item.name} from the food library?`)){foods=foods.filter(f=>f.id!==item.id);saveFoods();}}
+  });
+
+
+  const riskLabels={low:"Lower risk",moderate:"Moderate risk",high:"Higher risk"};
+  const outcomeLabels={unknown:"Not yet tried",green:"No reaction observed",orange:"Uncertain / unsure",red:"Reaction recorded"};
+  function outcomeFromResponse(response){if(["No symptoms noticed","Tolerated"].includes(response))return "green";if(response==="Possible symptoms")return "orange";if(response==="Symptoms followed")return "red";return "unknown";}
+  function weekDates(start){return Array.from({length:7},(_,i)=>{const d=new Date(start+"T12:00:00");d.setDate(d.getDate()+i);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;});}
+  function renderPlanner(){
+    if(!$("plannerWeek"))return;
+    const selected=$("plannerWeek").value||startOfWeek(today());if(!$("plannerWeek").value)$("plannerWeek").value=selected;
+    const days=weekDates(selected),names=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+    $("weeklySchedule").innerHTML=days.map((date,i)=>{const items=plannedTrials.filter(p=>p.date===date);return `<div class="day-column"><h4>${names[i]}</h4><div class="day-date">${esc(prettyDate(date))}</div>${items.length?items.map(item=>{const f=foods.find(x=>x.id===item.foodId);return `<div class="planned-food ${item.logged?"is-logged":""}"><b>${item.logged?"✓ ":""}${esc(f?.name||item.name)}</b><span class="small muted">${item.logged?"Logged as given · ":"Planned · "}${esc(riskLabels[f?.risk]||"Risk group not set")}</span><select data-plan-outcome="${esc(item.id)}" aria-label="Outcome for ${esc(item.name)}">${Object.entries(outcomeLabels).map(([k,v])=>`<option value="${k}" ${item.outcome===k?"selected":""}>${v}</option>`).join("")}</select><button class="mini-button" data-plan-remove="${esc(item.id)}">Remove</button></div>`;}).join(""):'<p class="small muted">No foods planned</p>'}</div>`;}).join("");
+    const grouped={low:[],moderate:[],high:[]};foods.filter(f=>f.risk).forEach(f=>grouped[f.risk]?.push(f));
+    $("riskLists").innerHTML=Object.entries(grouped).map(([risk,list])=>`<div class="risk-column ${risk}"><h4>${riskLabels[risk]} · ${list.length}</h4>${list.sort((a,b)=>a.name.localeCompare(b.name)).map(f=>`<div class="risk-food"><span><span class="outcome-dot outcome-${esc(f.outcome||"unknown")}"></span>${esc(f.name)}</span><span class="risk-actions"><select data-outcome-change="${esc(f.id)}" aria-label="Observed outcome for ${esc(f.name)}"><option value="unknown" ${(f.outcome||"unknown")==="unknown"?"selected":""}>Not tried</option><option value="green" ${f.outcome==="green"?"selected":""}>No reaction</option><option value="orange" ${f.outcome==="orange"?"selected":""}>Uncertain</option><option value="red" ${f.outcome==="red"?"selected":""}>Reaction</option></select><select data-risk-change="${esc(f.id)}" aria-label="Risk category for ${esc(f.name)}">${Object.entries(riskLabels).map(([k,v])=>`<option value="${k}" ${f.risk===k?"selected":""}>${v}</option>`).join("")}</select></span></div>`).join("")}<form class="risk-add" data-risk-add="${risk}"><input name="food" placeholder="Add food…" aria-label="Add ${riskLabels[risk]} food"><button type="submit">Add</button></form></div>`).join("");
+    $("knownFoods").innerHTML=foods.map(f=>`<option value="${esc(f.name)}">`).join("");
+  }
+  function addPlan(name,date){let food=foods.find(f=>f.name.toLowerCase()===name.toLowerCase());if(!food){food={id:uid(),name,status:"untested",risk:"",outcome:"unknown",isReference:false};foods.push(food);localStorage.setItem("ellodi-food-library-v1",JSON.stringify(foods));}plannedTrials.push({id:uid(),foodId:food.id,name:food.name,date,outcome:"unknown"});savePlans();}
+  $("plannerWeek").value=startOfWeek(today());$("plannerWeek").addEventListener("change",renderPlanner);
+  $("planFoodDate").value=today();$("addPlannedFood").addEventListener("click",()=>{const name=$("planFoodName").value.trim(),date=$("planFoodDate").value;if(!name||!date){alert("Enter a food and planned date.");return;}addPlan(name,date);$("planFoodName").value="";});
+  document.addEventListener("change",ev=>{const risk=ev.target.closest("[data-risk-change]");if(risk){const f=foods.find(x=>x.id===risk.dataset.riskChange);if(f){f.risk=risk.value;f.isReference=false;saveFoods();}}const observed=ev.target.closest("[data-outcome-change]");if(observed){const f=foods.find(x=>x.id===observed.dataset.outcomeChange);if(f){f.outcome=observed.value;saveFoods();}}const out=ev.target.closest("[data-plan-outcome]");if(out){const p=plannedTrials.find(x=>x.id===out.dataset.planOutcome);if(p){p.outcome=out.value;savePlans();}}});
+  document.addEventListener("submit",ev=>{const form=ev.target.closest("[data-risk-add]");if(form){ev.preventDefault();const name=form.elements.food.value.trim();if(!name)return;const risk=form.dataset.risk;let f=foods.find(x=>x.name.toLowerCase()===name.toLowerCase());if(f){f.risk=risk;f.isReference=false;}else foods.push({id:uid(),name,status:"untested",risk,outcome:"unknown",isReference:false});saveFoods();}});
+  document.addEventListener("click",ev=>{const remove=ev.target.closest("[data-plan-remove]");if(remove){plannedTrials=plannedTrials.filter(p=>p.id!==remove.dataset.planRemove);savePlans();}});
+
+  function renderMedicationSchedules(){
+    const host=$("medicationSchedules");if(!host)return;
+    host.innerHTML=medicationSchedules.length?medicationSchedules.map(m=>`<article class="schedule-card ${m.enabled===false?"is-paused":""}"><div class="schedule-card-main"><b>${esc(m.name)}</b><span>${esc(m.dose||"Dose not specified")}</span><small>${(m.times||[]).map(prettyTime).join(" · ")}${m.notes?" · "+esc(m.notes):""}</small></div><span class="soft-tag">${m.enabled===false?"Paused":"Active"}</span><div class="schedule-card-actions"><button class="mini-button" data-med-schedule-edit="${esc(m.id)}">Edit</button><button class="mini-button" data-med-schedule-toggle="${esc(m.id)}">${m.enabled===false?"Resume":"Pause"}</button><button class="mini-button" data-med-schedule-delete="${esc(m.id)}">Delete</button></div></article>`).join(""):'<div class="empty-state">No medication reminders set up yet. Add a medication to create a schedule.</div>';
+    const due=$("dueMedicationReminders");const now=new Date(),day=today(),current=now.toTimeString().slice(0,5);let reminders=[];
+    medicationSchedules.filter(m=>m.enabled!==false).forEach(m=>(m.times||[]).forEach(time=>{const key=`${m.id}|${day}|${time}`;const logged=entries.some(e=>e.type==="med"&&e.scheduleKey===key);if(!logged&&time<=current)reminders.push({m,time,key});}));
+    due.innerHTML=reminders.length?'<h4>Due today</h4>'+reminders.map(x=>`<div class="due-reminder"><div><b>${esc(x.m.name)}</b><small>${esc(x.m.dose||"Dose unspecified")} · scheduled ${esc(prettyTime(x.time))}</small></div><div><button class="mini-button" data-dose-status="given" data-schedule-key="${esc(x.key)}" data-schedule-id="${esc(x.m.id)}">Mark given</button><button class="mini-button" data-dose-status="skipped" data-schedule-key="${esc(x.key)}" data-schedule-id="${esc(x.m.id)}">Skipped</button></div></div>`).join(""):'<p class="small muted">No scheduled doses are currently overdue.</p>';
+    $("notificationStatus").textContent=!("Notification" in window)?"Notifications are not supported in this browser.":Notification.permission==="granted"?"Notifications enabled in this browser.":Notification.permission==="denied"?"Notifications blocked in browser settings.":"Notifications not enabled.";
+  }
+  function openMedicationSchedule(m=null){$("medScheduleForm").reset();$("medScheduleId").value=m?.id||"";$("medScheduleTitle").textContent=m?"Edit medication reminder":"Add medication reminder";$("scheduleMedName").value=m?.name||"";$("scheduleMedDose").value=m?.dose||"";$("scheduleMedTimes").value=(m?.times||[]).join(", ");$("scheduleMedNotes").value=m?.notes||"";$("scheduleMedEnabled").checked=m?.enabled!==false;$("scheduleMedNotify").checked=m?.notify!==false;$("medScheduleDialog").showModal();}
+  $("addMedicationSchedule").addEventListener("click",()=>openMedicationSchedule());
+  $("closeMedSchedule").addEventListener("click",()=>$("medScheduleDialog").close());$("cancelMedSchedule").addEventListener("click",()=>$("medScheduleDialog").close());
+  $("medScheduleForm").addEventListener("submit",ev=>{ev.preventDefault();const name=$("scheduleMedName").value.trim(),times=$("scheduleMedTimes").value.split(",").map(x=>x.trim()).filter(Boolean);if(!times.length||times.some(t=>!/^([01]\d|2[0-3]):[0-5]\d$/.test(t))){alert("Enter one or more valid 24-hour times, such as 08:00, 20:00.");return;}const id=$("medScheduleId").value||uid(),item={id,name,dose:$("scheduleMedDose").value.trim(),times:[...new Set(times)].sort(),notes:$("scheduleMedNotes").value.trim(),enabled:$("scheduleMedEnabled").checked,notify:$("scheduleMedNotify").checked};const i=medicationSchedules.findIndex(x=>x.id===id);if(i>=0)medicationSchedules[i]=item;else medicationSchedules.push(item);$("medScheduleDialog").close();saveMedicationSchedules();});
+  $("enableNotifications").addEventListener("click",async()=>{if("Notification" in window){try{await Notification.requestPermission();renderMedicationSchedules();}catch{}}});
+  $("bmThreshold").addEventListener("change",ev=>{bmThresholdHours=Number(ev.target.value)||48;localStorage.setItem("ellodi-bm-threshold-hours",String(bmThresholdHours));renderBMReminder();});
+  document.addEventListener("click",ev=>{const edit=ev.target.closest("[data-med-schedule-edit]");const toggle=ev.target.closest("[data-med-schedule-toggle]");const del=ev.target.closest("[data-med-schedule-delete]");const dose=ev.target.closest("[data-dose-status]");if(edit){const m=medicationSchedules.find(x=>x.id===edit.dataset.medScheduleEdit);if(m)openMedicationSchedule(m);}if(toggle){const m=medicationSchedules.find(x=>x.id===toggle.dataset.medScheduleToggle);if(m){m.enabled=m.enabled===false;saveMedicationSchedules();}}if(del){const m=medicationSchedules.find(x=>x.id===del.dataset.medScheduleDelete);if(m&&confirm(`Delete reminders for ${m.name}? Existing dose records will remain.`)){medicationSchedules=medicationSchedules.filter(x=>x.id!==m.id);saveMedicationSchedules();}}if(dose){const m=medicationSchedules.find(x=>x.id===dose.dataset.scheduleId);if(m){const [sid,date,time]=dose.dataset.scheduleKey.split("|");entries.push({id:uid(),type:"med",date,time,medName:m.name,dose:m.dose,route:"By mouth",reason:"Scheduled dose",response:dose.dataset.doseStatus==="skipped"?"Skipped":"Given",doseStatus:dose.dataset.doseStatus,scheduleId:m.id,scheduleKey:dose.dataset.scheduleKey});save();}}});
+  function checkMedicationNotifications(){if(!("Notification" in window)||Notification.permission!=="granted")return;const now=new Date(),day=today(),current=now.toTimeString().slice(0,5);medicationSchedules.filter(m=>m.enabled!==false&&m.notify!==false).forEach(m=>(m.times||[]).forEach(time=>{const key=`${m.id}|${day}|${time}`,logged=entries.some(e=>e.type==="med"&&e.scheduleKey===key);if(!logged&&time<=current&&time>=new Date(now.getTime()-10*60000).toTimeString().slice(0,5)){const sentKey="ellodi-notified-"+key;if(!sessionStorage.getItem(sentKey)){new Notification(`Medication reminder: ${m.name}`,{body:`${m.dose||"Dose not specified"} · scheduled ${prettyTime(time)}`});sessionStorage.setItem(sentKey,"1");}}}));}
+  setInterval(()=>{checkMedicationNotifications();renderMedicationSchedules();renderBMReminder();},60000);
+
+  function bottleDuration(e){if(!e.endTime)return "In progress";const start=new Date(`${e.date}T${e.time||"00:00"}:00`),end=new Date(`${e.endDate||e.date}T${e.endTime}:00`);let mins=Math.max(0,Math.round((end-start)/60000));const h=Math.floor(mins/60),m=mins%60;return h?`${h} hr ${m} min`:`${m} min`;}
+  function renderBottleUI(){
+    const running=!!activeBottle;
+    const label=running?"Finish bottle feed":"Start bottle feed";
+    ["quickBottleLabel","bottlePageAction"].forEach(id=>{const el=$(id);if(el)el.textContent=label;});
+    const help=$("quickBottleHelp");if(help)help.textContent=running?`Started ${prettyTime(activeBottle.time)} · tap to finish`:"Capture the time with one tap";
+    const floatLabel=$("floatingBottleLabel");if(floatLabel)floatLabel.textContent=running?"Finish feed":"Bottle";
+    const floatBtn=$("floatingBottleAction");if(floatBtn){floatBtn.setAttribute("aria-label",label);floatBtn.classList.toggle("is-running",running);}
+    const title=$("bottleLiveTitle"),status=$("bottleLiveStatus"),txt=$("bottleLiveText");
+    if(title)title.textContent=running?"Bottle feed in progress":"Ready when you are";
+    if(status)status.textContent=running?"Feeding":"Not started";
+    if(txt)txt.textContent=running?`Started ${prettyDate(activeBottle.date)} at ${prettyTime(activeBottle.time)}. When Ellodi finishes, tap Finish bottle feed. You can enter the amounts afterward.`:"Tap Start bottle feed when Ellodi begins drinking. The app records the exact date and time.";
+    const list=entries.filter(e=>e.type==="bottle"&&e.date===anchor&&e.endTime),ml=list.reduce((n,e)=>n+(Number(e.amountConsumed)||0),0);
+    const sum=$("bottleDaySummary");if(sum)sum.innerHTML=`<div class="bottle-summary-card"><span>Feeds on ${esc(prettyDate(anchor))}</span><b>${list.length}</b></div><div class="bottle-summary-card"><span>Milk consumed</span><b>${Math.round(ml)} mL <small>${(ml/29.5735).toFixed(1)} oz</small></b></div>`;
+    const range=$("bottleRangeLabel");if(range)range.textContent=rangeLabel();
+  }
+  function startOrFinishBottle(){
+    if(!activeBottle){const now=new Date();activeBottle={date:`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}`,time:`${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`};localStorage.setItem("ellodi-active-bottle-v1",JSON.stringify(activeBottle));renderBottleUI();return;}
+    const now=new Date(),endDate=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}`,endTime=`${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`;
+    const draft={type:"bottle",date:activeBottle.date,time:activeBottle.time,endDate,endTime,milkType:"Breastmilk",amountOffered:"",amountConsumed:""};openForm("bottle",draft);$("entryId").value="";
+  }
+  ["quickBottleAction","bottlePageAction","floatingBottleAction"].forEach(id=>$(id)?.addEventListener("click",startOrFinishBottle));
+  $("addPastBottle")?.addEventListener("click",()=>openForm("bottle",{type:"bottle",date:anchor,time:new Date().toTimeString().slice(0,5),endDate:anchor,endTime:new Date().toTimeString().slice(0,5),milkType:"Breastmilk",amountOffered:"",amountConsumed:""}));
+  ["bottleCountCard","bottleVolumeCard"].forEach(id=>$(id)?.addEventListener("click",()=>setTab("bottles")));
+  const overviewDestinations={foodCountCard:"library",reactionCountCard:"reactions",bmCountCard:"bowel",medCountCard:"medications"};
+  Object.entries(overviewDestinations).forEach(([id,tab])=>$(id)?.addEventListener("click",()=>setTab(tab)));
+
+  const fields={
+    food:`<div class="dynamic-grid">
+      <label>Food / drink / feed name<input name="name" required placeholder="e.g. breastmilk, pear puree"></label>
+      <label>Type<select name="kind"><option>Breastmilk</option><option>Formula</option><option>Solid food</option><option>Water</option><option>Other</option></select></label>
+      <label>Amount<input name="amount" placeholder="e.g. 90 mL, 1 tsp, 2 bites"></label>
+      <label>Response<select name="response"><option value="">Not recorded / unsure</option><option>No symptoms noticed</option><option>Tolerated</option><option>Possible symptoms</option><option>Symptoms followed</option></select></label>
+      <label class="wide">Preparation / ingredients / brand<input name="ingredients" placeholder="Ingredients, brand, preparation, texture…"></label>
+    </div>`,
+    bottle:`<div class="dynamic-grid">
+      <label>Milk type<select name="milkType"><option>Breastmilk</option><option>Formula</option><option>Other</option></select></label>
+      <label>Amount offered (mL)<input name="amountOffered" type="number" min="0" step="1" inputmode="decimal" placeholder="Optional"></label>
+      <label>Amount consumed (mL)<input name="amountConsumed" type="number" min="0" step="1" inputmode="decimal" placeholder="Enter actual intake"></label>
+      <label>End date<input name="endDate" type="date"></label>
+      <label>End time<input name="endTime" type="time"></label>
+      <p class="small muted wide">Duration is calculated automatically from the start and end times. You can edit all details later.</p>
+    </div>`,
+    reaction:`<div class="dynamic-grid">
+      <label class="wide">Symptoms observed<input name="symptoms" required placeholder="e.g. repeated vomiting, pallor, unusual tiredness"></label>
+      <label>Possible trigger<input name="trigger" placeholder="Food / feed / unknown"></label>
+      <label>Symptom onset time<input name="onset" type="time"></label>
+      <label>Severity<select name="severity"><option value="">Not rated</option><option>Mild</option><option>Moderate</option><option>Severe</option></select></label>
+      <label>Duration<input name="duration" placeholder="e.g. 45 minutes, ongoing"></label>
+      <label class="wide">Symptom sequence / appearance<textarea name="sequence" rows="2" placeholder="What happened first? What followed? Appearance, behavior, breathing, color…"></textarea></label>
+      <label>Food-to-symptom interval<input name="interval" placeholder="e.g. about 2 hours"></label>
+      <label>Recovery / treatment<input name="recovery" placeholder="What helped? When back to baseline?"></label>
+    </div>`,
+    bm:`<div class="dynamic-grid">
+      <label>Color<select name="color"><option value="">Select…</option><option>Yellow / mustard</option><option>Green</option><option>Brown</option><option>Orange</option><option>Black</option><option>White / pale</option><option>Red / blood-tinged</option><option>Other / mixed</option></select></label>
+      <label>Consistency<select name="consistency"><option value="">Select…</option><option>Watery</option><option>Loose</option><option>Soft / pasty</option><option>Formed</option><option>Hard / pellet-like</option><option>Stringy</option><option>Jelly-like</option></select></label>
+      <label>Mucus<select name="mucus"><option value="">Select…</option><option>None noticed</option><option>Small amount</option><option>Moderate</option><option>Large amount</option><option>Stringy / jelly-like</option></select></label>
+      <label>Blood<select name="blood"><option value="">Select…</option><option>None noticed</option><option>Possible</option><option>Visible</option></select></label>
+      <label>Amount<input name="amount" placeholder="Small / medium / large"></label>
+      <label>Straining / discomfort<input name="discomfort" placeholder="None / mild / notable / details"></label>
+    </div>`,
+    med:`<div class="dynamic-grid">
+      <label>Medication name<input name="medName" required placeholder="e.g. prescribed medication"></label>
+      <label>Dose<input name="dose" placeholder="e.g. 2.5 mg, 2 mL"></label>
+      <label>Route<select name="route"><option>By mouth</option><option>Other</option></select></label>
+      <label>Reason / purpose<input name="reason" placeholder="Optional"></label>
+      <label class="wide">Response / side effects<input name="response" placeholder="Optional observations after dose"></label>
+    </div>`
+  };
+  function openForm(type,entry=null){
+    $("entryForm").reset();$("entryId").value=entry?.id||"";$("entryType").value=type;
+    const editing=!!entry?.id;
+    $("formTitle").textContent=editing?"Edit "+typeName(type):"Add "+typeName(type);
+    $("formEyebrow").textContent=editing?"UPDATE ENTRY":"NEW ENTRY";
+    $("entryDate").value=entry?.date||anchor;$("entryTime").value=entry?.time||new Date().toTimeString().slice(0,5);
+    $("dynamicFields").innerHTML=fields[type];
+    if(entry){for(const [key,val] of Object.entries(entry)){const input=document.querySelector(`#dynamicFields [name="${key}"]`);if(input)input.value=val??"";}}
+    $("entryDialog").showModal();
+  }
+  function readForm(){const type=$("entryType").value;const obj={id:$("entryId").value||uid(),type,date:$("entryDate").value,time:$("entryTime").value,notes:$("entryNotes").value.trim()};$("dynamicFields").querySelectorAll("[name]").forEach(el=>obj[el.name]=el.value.trim());return obj;}
+  $("entryForm").addEventListener("submit",ev=>{ev.preventDefault();const e=readForm();if(!e.date||!e.time)return;const i=entries.findIndex(x=>x.id===e.id);if(i>=0)entries[i]=e;else entries.push(e);if(e.type==="bottle"&&activeBottle&&activeBottle.date===e.date&&activeBottle.time===e.time&&e.endTime){activeBottle=null;localStorage.removeItem("ellodi-active-bottle-v1");}if(e.type==="food"&&e.name){let f=foods.find(x=>x.name.toLowerCase()===e.name.toLowerCase());if(!f){f={id:uid(),name:e.name,status:"introduced",risk:"",outcome:"unknown",isReference:false};foods.push(f);}f.status="introduced";const outcome=outcomeFromResponse(e.response);if(outcome!=="unknown")f.outcome=outcome;f.date=f.date||e.date;localStorage.setItem("ellodi-food-library-v1",JSON.stringify(foods));plannedTrials.forEach(p=>{if(p.foodId===f.id||p.name.toLowerCase()===e.name.toLowerCase()){p.logged=true;if(outcome!=="unknown")p.outcome=outcome;}});localStorage.setItem("ellodi-weekly-plans-v1",JSON.stringify(plannedTrials));}$("entryDialog").close();save();});
+  function setTab(tab){
+    activeTab=tab;
+    document.querySelectorAll(".nav-tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
+    document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+tab));
+    document.querySelectorAll(".mobile-nav-item[data-mobile-tab]").forEach(b=>b.classList.toggle("active",b.dataset.mobileTab===tab || (b.dataset.mobileTab==="reactions" && tab==="reactions")));
+    const moreBtn=$("mobileMoreBtn");if(moreBtn)moreBtn.classList.toggle("active",["food","bottles","bowel","medications","doctor"].includes(tab));
+    const menu=$("mobileMoreMenu"); if(menu) menu.hidden=true;
+    window.scrollTo({top:0,behavior:"smooth"});
+  }
+  document.querySelectorAll(".nav-tab").forEach(b=>b.addEventListener("click",()=>setTab(b.dataset.tab)));
+  document.querySelectorAll("[data-mobile-tab]").forEach(b=>b.addEventListener("click",()=>setTab(b.dataset.mobileTab)));
+  $("mobileMoreBtn")?.addEventListener("click",()=>{const menu=$("mobileMoreMenu");menu.hidden=!menu.hidden;});
+  document.querySelectorAll("[data-open-type]").forEach(b=>b.addEventListener("click",()=>openForm(b.dataset.openType)));
+  $("addEntryTop").addEventListener("click",()=>openForm("food"));$("addEntryOverview").addEventListener("click",()=>openForm("food"));
+  document.querySelectorAll(".period-button").forEach(b=>b.addEventListener("click",()=>{period=b.dataset.period;renderAll();}));
+  $("anchorDate").value=anchor;$("anchorDate").addEventListener("change",e=>{anchor=e.target.value||today();renderAll();});
+  function shiftDate(dir){const d=new Date(anchor+"T12:00:00");if(period==="day")d.setDate(d.getDate()+dir);else if(period==="week")d.setDate(d.getDate()+7*dir);else d.setMonth(d.getMonth()+dir);anchor=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;renderAll();}
+  $("prevPeriod").addEventListener("click",()=>shiftDate(-1));$("nextPeriod").addEventListener("click",()=>shiftDate(1));$("todayBtn").addEventListener("click",()=>{anchor=today();renderAll();});
+  $("globalSearch").addEventListener("input",renderSearch);
+  document.addEventListener("click",ev=>{const edit=ev.target.closest("[data-edit]");const del=ev.target.closest("[data-delete]");if(edit){const e=entries.find(x=>x.id===edit.dataset.edit);if(e)openForm(e.type,e);}if(del){const e=entries.find(x=>x.id===del.dataset.delete);if(e&&confirm(`Delete this ${typeName(e.type).toLowerCase()} entry? This cannot be undone.`)){entries=entries.filter(x=>x.id!==e.id);save();}}});
+  $("cancelEntry").addEventListener("click",()=>$("entryDialog").close());document.querySelector(".close-dialog").addEventListener("click",()=>$("entryDialog").close());
+
+  function reportEntries(from,to,q=""){return entries.filter(e=>inRange(e,from,to)&&(!q||allSearchText(e).includes(q.toLowerCase()))).sort((a,b)=>(a.date+" "+a.time).localeCompare(b.date+" "+b.time));}
+  function reportRow(e){const details=[detailFor(e),e.type==="food"&&e.ingredients?`Ingredients/preparation: ${e.ingredients}`:"",e.type==="reaction"&&e.sequence?`Sequence: ${e.sequence}`:"",e.type==="reaction"&&e.interval?`Food-to-symptom interval: ${e.interval}`:"",e.type==="reaction"&&e.recovery?`Recovery/treatment: ${e.recovery}`:"",e.type==="bm"&&e.discomfort?`Discomfort: ${e.discomfort}`:"",e.type==="med"&&e.reason?`Reason: ${e.reason}`:"",e.type==="med"&&e.response?`Response: ${e.response}`:"",e.notes].filter(Boolean).join(" | ");return `<tr><td>${esc(dateTime(e))}</td><td>${esc(typeName(e.type))}</td><td><b>${esc(titleFor(e))}</b><br>${esc(details)}</td></tr>`;}
+  function generateReport(){
+    const from=$("reportFrom").value,to=$("reportTo").value,q=$("reportSearch").value.trim();
+    if(!from||!to||from>to){alert("Please choose a valid date range.");return;}
+    const list=reportEntries(from,to,q);
+    const count=t=>list.filter(e=>e.type===t).length;
+    const sections=[["Reactions","reaction"],["Bottle feeds","bottle"],["Food & feeds","food"],["Bowel movements","bm"],["Medications","med"]];
+    let html=`<h3>Ellodi — Care Journal Summary</h3><p><b>Date range:</b> ${esc(prettyDate(from))} through ${esc(prettyDate(to))}<br><b>Entries:</b> ${list.length} total · ${count("reaction")} reactions · ${count("bottle")} bottle feeds · ${count("food")} food/feed · ${count("bm")} bowel movements · ${count("med")} medication doses</p>`;
+    for(const [label,type] of sections){
+      const group=list.filter(e=>e.type===type);
+      html+=`<h4>${label} (${group.length})</h4>`;
+      if(group.length){
+        html+='<table class="report-table"><thead><tr><th style="width:145px">Date & time</th><th style="width:105px">Category</th><th>Details</th></tr></thead><tbody>';
+        html+=group.map(reportRow).join("");
+        html+='</tbody></table>';
+      } else { html+='<p>No entries recorded in this category for this range.</p>'; }
+    }
+    html+='<p class="small">Prepared from entries saved in this browser. This is a record of observations, not a medical interpretation.</p>';
+    $("doctorReport").innerHTML=html;
+  }
+  $("generateReport").addEventListener("click",generateReport);$("printReport").addEventListener("click",()=>{if(!$("doctorReport").querySelector("table"))generateReport();window.print();});
+  $("reportFrom").value= new Date(Date.now()-6*86400000).toISOString().slice(0,10);$("reportTo").value=today();
+  $("exportCsv").addEventListener("click",()=>{const from=$("reportFrom").value,to=$("reportTo").value;if(!from||!to||from>to){alert("Please choose a valid date range.");return;}const list=reportEntries(from,to,$("reportSearch").value.trim());const keys=["date","time","type","name","kind","amount","amountOffered","amountConsumed","milkType","endDate","endTime","response","ingredients","symptoms","trigger","onset","severity","duration","sequence","interval","recovery","color","consistency","mucus","blood","discomfort","medName","dose","route","reason","notes"];const csv=[keys.join(","),...list.map(e=>keys.map(k=>`"${String(e[k]??"").replace(/"/g,'""')}"`).join(","))].join("\r\n");download(new Blob([csv],{type:"text/csv;charset=utf-8"}),`ellodi-journal-${from}-to-${to}.csv`);});
+  function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);}
+  $("exportJsonBtn").addEventListener("click",()=>download(new Blob([JSON.stringify({app:"Ellodi Care Tracker",version:3,exportedAt:new Date().toISOString(),entries,foods,plannedTrials,medicationSchedules,bmThresholdHours,activeBottle},null,2)],{type:"application/json"}),`ellodi-tracker-backup-${today()}.json`));
+  $("exportJsonBtn").addEventListener("contextmenu",ev=>ev.preventDefault());
+  $("importJsonBtn").addEventListener("click",()=>$("importFile").click());
+  $("importFile").addEventListener("change",async ev=>{const file=ev.target.files[0];if(!file)return;try{const data=JSON.parse(await file.text());if(!Array.isArray(data.entries))throw new Error();if(confirm(`Restore ${data.entries.length} journal entries and ${(data.foods||[]).length} foods? This replaces the current data in this browser.`)){entries=data.entries;foods=Array.isArray(data.foods)?data.foods:[];plannedTrials=Array.isArray(data.plannedTrials)?data.plannedTrials:[];medicationSchedules=Array.isArray(data.medicationSchedules)?data.medicationSchedules:[];activeBottle=data.activeBottle||null;if(activeBottle)localStorage.setItem("ellodi-active-bottle-v1",JSON.stringify(activeBottle));else localStorage.removeItem("ellodi-active-bottle-v1");bmThresholdHours=Number(data.bmThresholdHours)||48;localStorage.setItem("ellodi-medication-schedules-v1",JSON.stringify(medicationSchedules));localStorage.setItem("ellodi-bm-threshold-hours",String(bmThresholdHours));localStorage.setItem("ellodi-food-library-v1",JSON.stringify(foods));localStorage.setItem("ellodi-weekly-plans-v1",JSON.stringify(plannedTrials));save();alert("Backup restored.");}}catch{alert("That file doesn't look like a valid tracker backup.");}ev.target.value="";});
+  ensureRiskLibrary();
+  renderAll();
+})();
+</script>
 </body>
 </html>
