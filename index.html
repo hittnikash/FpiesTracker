@@ -61,7 +61,7 @@
         <div class="stat-grid">
           <article class="stat-card"><span class="stat-label">Food & feeds</span><strong id="foodCount">0</strong><span class="stat-note">logged entries</span></article>
           <article class="stat-card stat-alert"><span class="stat-label">Reactions</span><strong id="reactionCount">0</strong><span class="stat-note">logged episodes</span></article>
-          <article class="stat-card"><span class="stat-label">Bowel movements</span><strong id="bmCount">0</strong><span class="stat-note">logged entries</span></article>
+          <article class="stat-card"><span class="stat-label">Last bowel movement</span><strong id="bmCount">—</strong><span class="stat-note">most recent log</span></article>
           <article class="stat-card"><span class="stat-label">Medication doses</span><strong id="medCount">0</strong><span class="stat-note">logged doses</span></article>
         </div>
         <div class="content-grid">
@@ -115,11 +115,11 @@
       </section>
       <section class="page" id="page-bowel">
         <div class="section-title"><div><p class="eyebrow">STOOL LOG</p><h2>Bowel movements</h2><p class="muted">Track time, color, consistency, mucus and other observations.</p></div><button class="button button-primary" data-open-type="bm">＋ Log BM</button></div>
-        <div id="bmList" class="record-list"></div>
+        <div class="panel reminder-panel" id="bmReminderPanel"><div class="panel-heading"><div><p class="eyebrow">GENTLE CHECK-IN</p><h3>No-BM reminder</h3><p class="muted">A reminder based on the time since the last logged bowel movement.</p></div></div><div class="reminder-settings"><label>Remind me after<select id="bmThreshold"><option value="24">24 hours</option><option value="36">36 hours</option><option value="48" selected>48 hours</option><option value="60">60 hours</option><option value="72">72 hours</option><option value="96">4 days</option></select></label><div id="bmReminderStatus" class="reminder-status"></div></div></div><div id="bmList" class="record-list"></div>
       </section>
       <section class="page" id="page-medications">
         <div class="section-title"><div><p class="eyebrow">MEDICATION LOG</p><h2>Medications</h2><p class="muted">Record each dose as given; keep prescribed instructions in the notes.</p></div><button class="button button-primary" data-open-type="med">＋ Log dose</button></div>
-        <div id="medList" class="record-list"></div>
+        <div class="panel reminder-panel"><div class="panel-heading"><div><p class="eyebrow">PERSONALIZED SCHEDULE</p><h3>Medication reminders</h3><p class="muted">Add each medication, dose, and one or more daily reminder times.</p></div><button class="button button-primary" id="addMedicationSchedule" type="button">＋ Add medication</button></div><div class="reminder-note">Allow notifications in this browser for on-screen reminders while the tracker is open. Browser notifications may not fire when the app is closed; use your phone's alarm/reminder app for dependable background alerts.</div><div class="reminder-actions"><button class="button button-secondary" id="enableNotifications" type="button">Enable notifications</button><span id="notificationStatus" class="muted small"></span></div><div id="medicationSchedules" class="schedule-list"></div><div id="dueMedicationReminders" class="due-reminders"></div></div><div id="medList" class="record-list"></div>
       </section>
       <section class="page" id="page-doctor">
         <div class="section-title"><div><p class="eyebrow">APPOINTMENT-READY</p><h2>Doctor report</h2><p class="muted">Create a focused summary for a selected date range.</p></div></div>
@@ -135,7 +135,7 @@
         <div id="doctorReport" class="report-output"><div class="empty-state">Choose a date range and generate a report.</div></div>
       </section>
     </main>
-    <footer><span>Ellodi's private care journal</span><span>Saved in this browser on this device</span></footer>
+    <footer><span>Ellodi's private care journal</span><span>Private on this device · Back up regularly</span></footer>
   </div>
 
   <dialog id="entryDialog" class="entry-dialog">
@@ -165,6 +165,7 @@
       <div class="dialog-footer"><button type="button" class="button button-quiet" id="cancelFoodDialog">Cancel</button><button type="submit" class="button button-primary">Save food</button></div>
     </form>
   </dialog>
+  <dialog id="medScheduleDialog" class="entry-dialog"><form id="medScheduleForm" method="dialog"><div class="dialog-heading"><div><p class="eyebrow">MEDICATION PLAN</p><h2 id="medScheduleTitle">Add medication reminder</h2></div><button type="button" class="icon-button" id="closeMedSchedule" aria-label="Close">×</button></div><input type="hidden" id="medScheduleId"><div class="field-grid"><label class="full-field">Medication name<input id="scheduleMedName" required placeholder="e.g. prescribed medication"></label><label>Dose<input id="scheduleMedDose" placeholder="e.g. 2 mL"></label><label>Reminder times<input id="scheduleMedTimes" required placeholder="08:00, 20:00"></label><label class="full-field">Instructions / notes<textarea id="scheduleMedNotes" rows="2" placeholder="As prescribed…"></textarea></label><label class="checkbox-label"><input id="scheduleMedEnabled" type="checkbox" checked> Reminders active</label><label class="checkbox-label"><input id="scheduleMedNotify" type="checkbox" checked> Browser notification</label></div><p class="small muted">Enter times in 24-hour format, separated by commas (for example: 08:00, 14:00, 20:00).</p><div class="dialog-footer"><button type="button" class="button button-quiet" id="cancelMedSchedule">Cancel</button><button type="submit" class="button button-primary">Save reminder</button></div></form></dialog>
   <input type="file" id="importFile" accept="application/json,.json" hidden>
   <script src="app.js"></script>
 </body>
