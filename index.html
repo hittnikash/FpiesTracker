@@ -1059,6 +1059,7 @@ async function initializeSupabaseSync() {
 let passwordRecoveryMode = false;
 
 supabaseClient.auth.onAuthStateChange((event, session) => {
+  console.log("AUTH EVENT:", event);
   if (event === "PASSWORD_RECOVERY") {
     passwordRecoveryMode = true;
     const screen = showCloudScreen("Create your new password");
