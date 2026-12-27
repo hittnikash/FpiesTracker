@@ -335,6 +335,7 @@ input:focus,textarea:focus,select:focus{border-color:#8eaaa0;box-shadow:0 0 0 3p
 .risk-column>summary .risk-chevron{color:#78918a;font-size:17px;transition:transform .18s}.risk-column[open]>summary .risk-chevron{transform:rotate(90deg)}
 .risk-column-content{padding:0 13px 13px}
 </style>
+  <script> src= "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"</script>
 </head>
 <body>
 <div style="background:#e8efeb;color:#294542;text-align:center;padding:7px 10px;font:600 12px system-ui">PHONE TEST BUILD · Data stays in this browser on this device</div>
@@ -532,6 +533,13 @@ input:focus,textarea:focus,select:focus{border-color:#8eaaa0;box-shadow:0 0 0 3p
   let medicationSchedules = loadMedicationSchedules();
   let activeBottle = loadActiveBottle();
   let bmThresholdHours = Number(localStorage.getItem("ellodi-bm-threshold-hours") || 48);
+  const SUPABASE_URL = "https://pnysydacffdfvudnvcud.supabase.co";
+const SUPABASE_KEY = "sb_publishable_43GWmuhmpCZ0tJ3JXT0dwQ_AVBK3a6U";
+
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
   let period = "day";
   let anchor = today();
   let activeTab = "overview";
@@ -825,6 +833,225 @@ input:focus,textarea:focus,select:focus{border-color:#8eaaa0;box-shadow:0 0 0 3p
   $("exportJsonBtn").addEventListener("contextmenu",ev=>ev.preventDefault());
   $("importJsonBtn").addEventListener("click",()=>$("importFile").click());
   $("importFile").addEventListener("change",async ev=>{const file=ev.target.files[0];if(!file)return;try{const data=JSON.parse(await file.text());if(!Array.isArray(data.entries))throw new Error();if(confirm(`Restore ${data.entries.length} journal entries and ${(data.foods||[]).length} foods? This replaces the current data in this browser.`)){entries=data.entries;foods=Array.isArray(data.foods)?data.foods:[];plannedTrials=Array.isArray(data.plannedTrials)?data.plannedTrials:[];medicationSchedules=Array.isArray(data.medicationSchedules)?data.medicationSchedules:[];activeBottle=data.activeBottle||null;if(activeBottle)localStorage.setItem("ellodi-active-bottle-v1",JSON.stringify(activeBottle));else localStorage.removeItem("ellodi-active-bottle-v1");bmThresholdHours=Number(data.bmThresholdHours)||48;localStorage.setItem("ellodi-medication-schedules-v1",JSON.stringify(medicationSchedules));localStorage.setItem("ellodi-bm-threshold-hours",String(bmThresholdHours));localStorage.setItem("ellodi-food-library-v1",JSON.stringify(foods));localStorage.setItem("ellodi-weekly-plans-v1",JSON.stringify(plannedTrials));save();alert("Backup restored.");}}catch{alert("That file doesn't look like a valid tracker backup.");}ev.target.value="";});
+ 
+  
+// ==========================================
+// SUPABASE FAMILY LOGIN + TRACKER SYNC
+// ==========================================
+
+const CLOUD_KEYS = [
+  "ellodi-care-tracker-v1",
+  "ellodi-food-library-v1",
+  "ellodi-weekly-plans-v1",
+  "ellodi-medication-schedules-v1",
+  "ellodi-active-bottle-v1"
+];
+
+let cloudFamilyId = null;
+let cloudReady = false;
+let cloudSaveTimer = null;
+
+function getLocalTrackerData() {
+  const data = {};
+  CLOUD_KEYS.forEach(key => {
+    const raw = localStorage.getItem(key);
+    if (raw === null) {
+      data[key] = key === "ellodi-active-bottle-v1" ? null : [];
+    } else {
+      try {
+        data[key] = JSON.parse(raw);
+      } catch {
+        data[key] = null;
+      }
+    }
+  });
+  return data;
+}
+
+function showCloudScreen(message, showForm = false) {
+  let screen = document.getElementById("cloud-login-screen");
+
+  if (!screen) {
+    screen = document.createElement("div");
+    screen.id = "cloud-login-screen";
+    screen.style.cssText =
+      "position:fixed;inset:0;z-index:99999;background:#f5f6f8;" +
+      "display:flex;align-items:center;justify-content:center;padding:20px;" +
+      "font-family:Arial,sans-serif;";
+    document.body.appendChild(screen);
+  }
+
+  screen.innerHTML = `
+    <div style="background:white;padding:28px;border-radius:16px;
+      width:100%;max-width:380px;box-shadow:0 8px 35px #0001;">
+      <h2 style="margin-top:0">Ellodi's Tracker</h2>
+      <p id="cloud-status">${message}</p>
+      ${showForm ? `
+        <form id="cloud-login-form">
+          <input id="cloud-email" type="email" placeholder="Email"
+            required style="box-sizing:border-box;width:100%;padding:12px;
+            margin:8px 0;border:1px solid #ccc;border-radius:8px;">
+          <input id="cloud-password" type="password" placeholder="Password"
+            required style="box-sizing:border-box;width:100%;padding:12px;
+            margin:8px 0;border:1px solid #ccc;border-radius:8px;">
+          <button type="submit" style="width:100%;padding:13px;
+            margin-top:10px;background:#334e68;color:white;border:0;
+            border-radius:8px;font-size:16px;">Sign in</button>
+        </form>
+      ` : ""}
+    </div>
+  `;
+
+  return screen;
+}
+
+async function startFamilyCloudSync(user) {
+  const screen = showCloudScreen("Connecting to your family tracker...");
+
+  const membership = await supabaseClient
+    .from("family_members")
+    .select("family_id")
+    .eq("user_id", user.id)
+    .single();
+
+  if (membership.error || !membership.data) {
+    throw new Error("This account is not linked to a family. Check family_members.");
+  }
+
+  cloudFamilyId = membership.data.family_id;
+
+  const result = await supabaseClient
+    .from("tracker_state")
+    .select("family_id,data")
+    .eq("family_id", cloudFamilyId)
+    .maybeSingle();
+
+  if (result.error) throw result.error;
+
+  if (result.data && result.data.data) {
+    let changed = false;
+    const cloudData = result.data.data;
+
+    CLOUD_KEYS.forEach(key => {
+      if (Object.prototype.hasOwnProperty.call(cloudData, key)) {
+        const value = JSON.stringify(cloudData[key]);
+        if (localStorage.getItem(key) !== value) {
+          localStorage.setItem(key, value);
+          changed = true;
+        }
+      }
+    });
+
+    if (changed) {
+      location.reload();
+      return;
+    }
+  } else {
+    const initialData = getLocalTrackerData();
+
+    const inserted = await supabaseClient
+      .from("tracker_state")
+      .insert({
+        family_id: cloudFamilyId,
+        data: initialData,
+        updated_at: new Date().toISOString()
+      });
+
+    if (inserted.error) throw inserted.error;
+  }
+
+  cloudReady = true;
+  screen.remove();
+}
+
+async function saveTrackerToCloud() {
+  if (!cloudReady || !cloudFamilyId) return;
+
+  const result = await supabaseClient
+    .from("tracker_state")
+    .update({
+      data: getLocalTrackerData(),
+      updated_at: new Date().toISOString()
+    })
+    .eq("family_id", cloudFamilyId);
+
+  if (result.error) {
+    console.error("Tracker cloud save failed:", result.error);
+  }
+}
+
+function queueCloudSave() {
+  if (!cloudReady) return;
+  clearTimeout(cloudSaveTimer);
+  cloudSaveTimer = setTimeout(saveTrackerToCloud, 800);
+}
+
+// Keep local storage working, and sync changes to Supabase.
+const originalStorageSetItem = Storage.prototype.setItem;
+
+Storage.prototype.setItem = function(key, value) {
+  originalStorageSetItem.call(this, key, value);
+  if (this === localStorage && CLOUD_KEYS.includes(key)) {
+    queueCloudSave();
+  }
+};
+
+async function initializeSupabaseSync() {
+  showCloudScreen("Checking your sign-in...");
+
+  try {
+    const sessionResult = await supabaseClient.auth.getSession();
+    if (sessionResult.error) throw sessionResult.error;
+
+    let session = sessionResult.data.session;
+
+    if (!session) {
+      const screen = showCloudScreen(
+        "Sign in with your parent account to access the shared tracker.",
+        true
+      );
+
+      document.getElementById("cloud-login-form")
+        .addEventListener("submit", async event => {
+          event.preventDefault();
+
+          const status = document.getElementById("cloud-status");
+          status.textContent = "Signing in...";
+
+          const email = document.getElementById("cloud-email").value;
+          const password = document.getElementById("cloud-password").value;
+
+          const login = await supabaseClient.auth.signInWithPassword({
+            email,
+            password
+          });
+
+          if (login.error) {
+            status.textContent = login.error.message;
+            return;
+          }
+
+          try {
+            await startFamilyCloudSync(login.data.user);
+          } catch (error) {
+            status.textContent = error.message;
+          }
+        });
+
+      return;
+    }
+
+    await startFamilyCloudSync(session.user);
+
+  } catch (error) {
+    const screen = showCloudScreen("Connection problem: " + error.message);
+    console.error("Supabase initialization failed:", error);
+  }
+}
+
+initializeSupabaseSync();
+
+
   ensureRiskLibrary();
   renderAll();
 })();

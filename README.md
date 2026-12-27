@@ -1,3 +1,4 @@
+/Users/hittnikash/Desktop/ellodi_food_tracker/README.md
 # Ellodi's Food & Symptom Tracker
 
 A mobile-first, single-page tracker for food trials, symptoms/reactions, bowel movements, medications, bottle feeds, and weekly food planning.
