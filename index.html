@@ -1050,6 +1050,48 @@ async function initializeSupabaseSync() {
   }
 }
 
+supabaseClient.auth.onAuthStateChange((event, session) => {
+  if (event === "PASSWORD_RECOVERY") {
+    const screen = showCloudScreen("Create your new password");
+
+    screen.innerHTML = `
+      <div style="background:white;padding:28px;border-radius:16px;
+        width:100%;max-width:380px;">
+        <h2>Create a password</h2>
+        <p>Choose a password for your parent account.</p>
+        <form id="new-password-form">
+          <input id="new-password" type="password"
+            placeholder="New password" required minlength="8"
+            style="width:100%;padding:12px;box-sizing:border-box;">
+          <button type="submit"
+            style="width:100%;padding:13px;margin-top:12px;">
+            Save password
+          </button>
+        </form>
+        <p id="password-status"></p>
+      </div>
+    `;
+
+    document.getElementById("new-password-form")
+      .addEventListener("submit", async e => {
+        e.preventDefault();
+
+        const password = document.getElementById("new-password").value;
+        const status = document.getElementById("password-status");
+        status.textContent = "Saving password...";
+
+        const result = await supabaseClient.auth.updateUser({ password });
+
+        if (result.error) {
+          status.textContent = result.error.message;
+          return;
+        }
+
+        status.textContent = "Password saved successfully!";
+      });
+  }
+});
+
 initializeSupabaseSync();
 
 
