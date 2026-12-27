@@ -907,6 +907,7 @@ function showCloudScreen(message, showForm = false) {
 }
 
 async function startFamilyCloudSync(user) {
+  if (passwordRecoveryMode) return;
   const screen = showCloudScreen("Connecting to your family tracker...");
 
   const membership = await supabaseClient
@@ -962,7 +963,9 @@ async function startFamilyCloudSync(user) {
   }
 
   cloudReady = true;
+  if (!passwordRecoveryMode) {
   screen.remove();
+  }
 }
 
 async function saveTrackerToCloud() {
@@ -998,13 +1001,16 @@ Storage.prototype.setItem = function(key, value) {
 };
 
 async function initializeSupabaseSync() {
-  showCloudScreen("Checking your sign-in...");
+  if (passwordRecoveryMode) return;
+  showCloudScreen("Checking your sign-in...")
 
   try {
     const sessionResult = await supabaseClient.auth.getSession();
     if (sessionResult.error) throw sessionResult.error;
 
     let session = sessionResult.data.session;
+    if (passwordRecoveryMode) return;
+
 
     if (!session) {
       const screen = showCloudScreen(
@@ -1050,8 +1056,11 @@ async function initializeSupabaseSync() {
   }
 }
 
+let passwordRecoveryMode = false;
+
 supabaseClient.auth.onAuthStateChange((event, session) => {
   if (event === "PASSWORD_RECOVERY") {
+    passwordRecoveryMode = true;
     const screen = showCloudScreen("Create your new password");
 
     screen.innerHTML = `
@@ -1091,7 +1100,6 @@ supabaseClient.auth.onAuthStateChange((event, session) => {
       });
   }
 });
-
 initializeSupabaseSync();
 
 
