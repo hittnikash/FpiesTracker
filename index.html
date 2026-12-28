@@ -360,6 +360,7 @@ input:focus,textarea:focus,select:focus{border-color:#8eaaa0;box-shadow:0 0 0 3p
       <button class="nav-tab" data-tab="library">Food library</button>
       <button class="nav-tab" data-tab="planner">Weekly planner</button>
       <button class="nav-tab" data-tab="reactions">Reactions</button>
+      <button class="nav-tab" data-tab="symptoms">Symptom Journal</button>
       <button class="nav-tab" data-tab="bowel">Bowel movements</button>
       <button class="nav-tab" data-tab="medications">Medications</button>
       <button class="nav-tab" data-tab="doctor">Doctor report</button>
@@ -463,6 +464,40 @@ input:focus,textarea:focus,select:focus{border-color:#8eaaa0;box-shadow:0 0 0 3p
         <div class="section-title"><div><p class="eyebrow">MEDICATION LOG</p><h2>Medications</h2><p class="muted">Record each dose as given; keep prescribed instructions in the notes.</p></div><button class="button button-primary" data-open-type="med">＋ Log dose</button></div>
         <div class="panel reminder-panel"><div class="panel-heading"><div><p class="eyebrow">PERSONALIZED SCHEDULE</p><h3>Medication reminders</h3><p class="muted">Add each medication, dose, and one or more daily reminder times.</p></div><button class="button button-primary" id="addMedicationSchedule" type="button">＋ Add medication</button></div><div class="reminder-note">Allow notifications in this browser for on-screen reminders while the tracker is open. Browser notifications may not fire when the app is closed; use your phone's alarm/reminder app for dependable background alerts.</div><div class="reminder-actions"><button class="button button-secondary" id="enableNotifications" type="button">Enable notifications</button><span id="notificationStatus" class="muted small"></span></div><div id="medicationSchedules" class="schedule-list"></div><div id="dueMedicationReminders" class="due-reminders"></div></div><div id="medList" class="record-list"></div>
       </section>
+
+<section class="page" id="page-symptoms">
+  <div class="section-header">
+    <div>
+      <h2>Symptom Journal</h2>
+      <p>Photos, videos, and observations to share with Ellodi's care team.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Document a symptom episode</h3>
+    <label for="symptomDate">Date and time</label>
+    <input type="datetime-local" id="symptomDate">
+
+    <label for="symptomNotes">What happened?</label>
+    <textarea id="symptomNotes" rows="4" placeholder="Describe symptoms, behavior, duration, and anything else you noticed..."></textarea>
+
+    <label for="symptomMediaFiles">Add photos or videos</label>
+    <input type="file" id="symptomMediaFiles" accept="image/*,video/*" multiple>
+    <p class="muted">You can attach multiple photos and videos to one episode.</p>
+
+    <div id="symptomMediaPreview"></div>
+
+    <button type="button" class="primary-btn" id="saveSymptomEpisode">Save symptom episode</button>
+  </div>
+
+  <div class="card">
+    <h3>Previous episodes</h3>
+    <div id="symptomEpisodeList">
+      <p class="muted">Your saved symptom episodes will appear here.</p>
+    </div>
+  </div>
+</section>
+
       <section class="page" id="page-doctor">
         <div class="section-title"><div><p class="eyebrow">APPOINTMENT-READY</p><h2>Doctor report</h2><p class="muted">Create a focused summary for a selected date range.</p></div></div>
         <div class="panel report-controls">
@@ -485,7 +520,12 @@ input:focus,textarea:focus,select:focus{border-color:#8eaaa0;box-shadow:0 0 0 3p
       <button class="mobile-nav-item" id="mobileMoreBtn" type="button"><span aria-hidden="true">•••</span><small>More</small></button>
     </nav>
     <div class="mobile-more-menu" id="mobileMoreMenu" hidden aria-label="More sections">
-      <button data-mobile-tab="food">Food & feeds</button><button data-mobile-tab="bottles">Bottle feeding</button><button data-mobile-tab="bowel">Bowel movements</button><button data-mobile-tab="medications">Medications</button><button data-mobile-tab="doctor">Doctor report</button>
+      <button data-mobile-tab="food">Food & feeds</button>
+      <button data-mobile-tab="bottles">Bottle feeding</button>
+      <button data-mobile-tab="bowel">Bowel movements</button>
+      <button data-mobile-tab="medications">Medications</button>
+      <button data-mobile-tab="symptoms">Symptom Journal</button>
+      <button data-mobile-tab="doctor">Doctor report</button>
     </div>
     <button class="floating-bottle-button" id="floatingBottleAction" type="button" aria-label="Start bottle feed">＋ <span id="floatingBottleLabel">Bottle</span></button>
     <footer><span>Ellodi's private care journal</span><span>Private on this device · Back up regularly</span></footer>
@@ -787,7 +827,7 @@ const supabaseClient = window.supabase.createClient(
     document.querySelectorAll(".nav-tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
     document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+tab));
     document.querySelectorAll(".mobile-nav-item[data-mobile-tab]").forEach(b=>b.classList.toggle("active",b.dataset.mobileTab===tab || (b.dataset.mobileTab==="reactions" && tab==="reactions")));
-    const moreBtn=$("mobileMoreBtn");if(moreBtn)moreBtn.classList.toggle("active",["food","bottles","bowel","medications","doctor"].includes(tab));
+    const moreBtn=$("mobileMoreBtn");if(moreBtn)moreBtn.classList.toggle("active",["food","bottles","bowel","medications","doctor","symptoms"].includes(tab));
     const menu=$("mobileMoreMenu"); if(menu) menu.hidden=true;
     window.scrollTo({top:0,behavior:"smooth"});
   }
@@ -1100,6 +1140,309 @@ supabaseClient.auth.onAuthStateChange((event, session) => {
       });
   }
 });
+
+// ==========================================
+// SYMPTOM JOURNAL + PRIVATE MEDIA UPLOADS
+// ==========================================
+
+const symptomFiles = [];
+
+const symptomFileInput = document.getElementById("symptomMediaFiles");
+const symptomPreview = document.getElementById("symptomMediaPreview");
+const symptomSaveButton = document.getElementById("saveSymptomEpisode");
+
+symptomFileInput.addEventListener("change", () => {
+  symptomFiles.splice(0, symptomFiles.length, ...symptomFileInput.files);
+  symptomPreview.innerHTML = "";
+
+  symptomFiles.forEach(file => {
+    const item = document.createElement("div");
+    item.style.cssText = "margin:10px 0;padding:10px;background:#f1f5f1;border-radius:10px;";
+
+    const label = document.createElement("p");
+    label.textContent = file.name;
+    item.appendChild(label);
+
+    const url = URL.createObjectURL(file);
+    let preview;
+
+    if (file.type.startsWith("image/")) {
+      preview = document.createElement("img");
+      preview.style.cssText = "max-width:100%;max-height:220px;border-radius:8px;";
+      preview.src = url;
+    } else if (file.type.startsWith("video/")) {
+      preview = document.createElement("video");
+      preview.controls = true;
+      preview.playsInline = true;
+      preview.style.cssText = "max-width:100%;max-height:240px;border-radius:8px;";
+      preview.src = url;
+    }
+
+    if (preview) item.appendChild(preview);
+    symptomPreview.appendChild(item);
+  });
+});
+
+async function saveSymptomEpisode() {
+  if (!cloudFamilyId || !cloudReady) {
+    alert("Please wait for the family tracker to finish connecting.");
+    return;
+  }
+
+  const notes = document.getElementById("symptomNotes").value.trim();
+  const dateValue = document.getElementById("symptomDate").value;
+
+  if (!notes && !symptomFiles.length) {
+    alert("Please enter observations or select a photo/video.");
+    return;
+  }
+
+  if (!symptomFiles.length) {
+    alert("Please attach at least one photo or video to save this episode.");
+    return;
+  }
+
+  symptomSaveButton.disabled = true;
+  symptomSaveButton.textContent = "Uploading...";
+
+  const episodeId = crypto.randomUUID();
+  const uploadedPaths = [];
+
+  try {
+    const rows = [];
+
+    for (const file of symptomFiles) {
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+      const path = `${cloudFamilyId}/${episodeId}/${crypto.randomUUID()}_${safeName}`;
+
+      const upload = await supabaseClient.storage
+        .from("ellodi-media")
+        .upload(path, file, {
+          contentType: file.type || "application/octet-stream",
+          upsert: false
+        });
+
+      if (upload.error) throw upload.error;
+
+      uploadedPaths.push(path);
+
+      rows.push({
+        family_id: cloudFamilyId,
+        episode_id: episodeId,
+        file_path: path,
+        file_name: file.name,
+        file_type: file.type || "application/octet-stream",
+        caption: notes,
+        recorded_at: dateValue
+          ? new Date(dateValue).toISOString()
+          : new Date().toISOString()
+      });
+    }
+
+    const saved = await supabaseClient
+      .from("symptom_media")
+      .insert(rows);
+
+    if (saved.error) throw saved.error;
+
+    document.getElementById("symptomNotes").value = "";
+    document.getElementById("symptomDate").value = "";
+    symptomFileInput.value = "";
+    symptomFiles.length = 0;
+    symptomPreview.innerHTML = "";
+
+    alert("Symptom episode saved successfully!");
+    await loadSymptomEpisodes();
+
+  } catch (error) {
+    console.error("Symptom media save failed:", error);
+
+    if (uploadedPaths.length) {
+      await supabaseClient.storage
+        .from("ellodi-media")
+        .remove(uploadedPaths);
+    }
+
+    alert("Upload failed: " + error.message);
+  } finally {
+    symptomSaveButton.disabled = false;
+    symptomSaveButton.textContent = "Save symptom episode";
+  }
+}
+
+async function loadSymptomEpisodes() {
+  const list = document.getElementById("symptomEpisodeList");
+
+  if (!cloudFamilyId) return;
+
+  list.textContent = "Loading episodes...";
+
+  const result = await supabaseClient
+    .from("symptom_media")
+    .select("*")
+    .eq("family_id", cloudFamilyId)
+    .order("recorded_at", { ascending: false });
+
+  if (result.error) {
+    list.textContent = "Could not load episodes: " + result.error.message;
+    return;
+  }
+
+  list.innerHTML = "";
+
+  const groups = {};
+
+  result.data.forEach(file => {
+    if (!groups[file.episode_id]) groups[file.episode_id] = [];
+    groups[file.episode_id].push(file);
+  });
+
+  const episodes = Object.values(groups);
+
+  if (!episodes.length) {
+    list.textContent = "No symptom episodes saved yet.";
+    return;
+  }
+
+  for (const files of episodes) {
+    const episodeId = files[0].episode_id;
+
+    const card = document.createElement("div");
+    card.className = "record-card";
+    card.style.cssText = "display:block;margin-bottom:14px;padding:16px;";
+
+    const date = document.createElement("h4");
+    date.textContent = new Date(files[0].recorded_at).toLocaleString();
+    card.appendChild(date);
+
+    const notes = document.createElement("p");
+    notes.textContent = files[0].caption || "No additional notes.";
+    card.appendChild(notes);
+
+    for (const file of files) {
+      const mediaContainer = document.createElement("div");
+      mediaContainer.style.cssText = "margin-top:14px;";
+
+      const signed = await supabaseClient.storage
+        .from("ellodi-media")
+        .createSignedUrl(file.file_path, 3600);
+
+      if (!signed.error) {
+        const url = signed.data.signedUrl;
+        let media;
+
+        if (file.file_type.startsWith("image/")) {
+          media = document.createElement("img");
+          media.style.cssText = "max-width:100%;max-height:260px;border-radius:10px;";
+          media.src = url;
+        } else if (file.file_type.startsWith("video/")) {
+          media = document.createElement("video");
+          media.controls = true;
+          media.playsInline = true;
+          media.style.cssText = "max-width:100%;max-height:280px;border-radius:10px;";
+          media.src = url;
+        }
+
+        if (media) mediaContainer.appendChild(media);
+      }
+
+      const filename = document.createElement("p");
+      filename.className = "muted small";
+      filename.textContent = file.file_name;
+      mediaContainer.appendChild(filename);
+
+      const deleteFileButton = document.createElement("button");
+      deleteFileButton.type = "button";
+      deleteFileButton.textContent = "Delete this photo/video";
+      deleteFileButton.style.cssText = "margin-top:6px;background:#f8e8e6;color:#8b3028;border:0;padding:9px 13px;border-radius:8px;";
+
+      deleteFileButton.addEventListener("click", async () => {
+        if (!confirm(`Delete "${file.file_name}"? This cannot be undone.`)) return;
+
+        deleteFileButton.disabled = true;
+        deleteFileButton.textContent = "Deleting...";
+
+        try {
+          const removed = await supabaseClient.storage
+            .from("ellodi-media")
+            .remove([file.file_path]);
+
+          if (removed.error) throw removed.error;
+
+          const deleted = await supabaseClient
+            .from("symptom_media")
+            .delete()
+            .eq("family_id", cloudFamilyId)
+            .eq("id", file.id);
+
+          if (deleted.error) throw deleted.error;
+
+          await loadSymptomEpisodes();
+        } catch (error) {
+          console.error("Media deletion failed:", error);
+          alert("Could not delete this file: " + error.message);
+          deleteFileButton.disabled = false;
+          deleteFileButton.textContent = "Delete this photo/video";
+        }
+      });
+
+      mediaContainer.appendChild(deleteFileButton);
+      card.appendChild(mediaContainer);
+    }
+
+    const divider = document.createElement("hr");
+    divider.style.cssText = "margin:18px 0;border:0;border-top:1px solid #ddd;";
+    card.appendChild(divider);
+
+    const deleteEpisodeButton = document.createElement("button");
+    deleteEpisodeButton.type = "button";
+    deleteEpisodeButton.textContent = "Delete entire episode";
+    deleteEpisodeButton.style.cssText = "background:#8b3028;color:white;border:0;padding:10px 15px;border-radius:8px;";
+
+    deleteEpisodeButton.addEventListener("click", async () => {
+      if (!confirm(`Delete this entire episode and all ${files.length} attached files? This cannot be undone.`)) return;
+
+      deleteEpisodeButton.disabled = true;
+      deleteEpisodeButton.textContent = "Deleting episode...";
+
+      try {
+        const paths = files.map(file => file.file_path);
+
+        const removed = await supabaseClient.storage
+          .from("ellodi-media")
+          .remove(paths);
+
+        if (removed.error) throw removed.error;
+
+        const deleted = await supabaseClient
+          .from("symptom_media")
+          .delete()
+          .eq("family_id", cloudFamilyId)
+          .eq("episode_id", episodeId);
+
+        if (deleted.error) throw deleted.error;
+
+        await loadSymptomEpisodes();
+      } catch (error) {
+        console.error("Episode deletion failed:", error);
+        alert("Could not delete this episode: " + error.message);
+        deleteEpisodeButton.disabled = false;
+        deleteEpisodeButton.textContent = "Delete entire episode";
+      }
+    });
+
+    card.appendChild(deleteEpisodeButton);
+    list.appendChild(card);a
+  }
+}
+
+symptomSaveButton.addEventListener("click", saveSymptomEpisode);
+
+document.querySelectorAll('[data-tab="symptoms"], [data-mobile-tab="symptoms"]')
+  .forEach(button => {
+    button.addEventListener("click", loadSymptomEpisodes);
+  });
+
 initializeSupabaseSync();
 
 
@@ -1108,5 +1451,4 @@ initializeSupabaseSync();
 })();
 </script>
 </body>
-</html>
 </html>
