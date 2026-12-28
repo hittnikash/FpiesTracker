@@ -1138,6 +1138,12 @@ supabaseClient.auth.onAuthStateChange((event, session) => {
         }
 
         status.textContent = "Password saved successfully!";
+        passwordRecoveryMode = false;
+
+setTimeout(() => {
+  initializeSupabaseSync();
+}, 500);
+        
       });
   }
 });
