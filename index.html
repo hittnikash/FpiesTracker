@@ -1338,8 +1338,9 @@ async function loadSymptomEpisodes() {
   media.style.cssText = "max-width:100%;max-height:260px;border-radius:10px;cursor:zoom-in;";
   media.src = url;
   media.addEventListener("click", () => {
-    window.open(url, "_blank");
-  });
+  document.getElementById("photoViewerImage").src = url;
+  document.getElementById("photoViewer").style.display = "flex";
+});
 } else if (file.file_type.startsWith("video/")) {
           media = document.createElement("video");
           media.controls = true;
@@ -1454,6 +1455,9 @@ initializeSupabaseSync();
   ensureRiskLibrary();
   renderAll();
 })();
-</script>
+</script><div id="photoViewer" onclick="if(event.target===this)this.style.display='none'" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.95);z-index:99999;align-items:center;justify-content:center;padding:20px;"></div>
+  <button onclick="document.getElementById('photoViewer').style.display='none'" style="position:absolute;top:20px;right:20px;background:white;color:#333;border:0;border-radius:50%;width:42px;height:42px;font-size:24px;">×</button>
+  <img id="photoViewerImage" style="max-width:100%;max-height:90%;object-fit:contain;border-radius:8px;">
+</div>
 </body>
 </html>
