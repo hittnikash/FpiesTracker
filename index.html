@@ -1456,8 +1456,8 @@ initializeSupabaseSync();
   renderAll();
 })();
 </script><div id="photoViewer" onclick="if(event.target===this)this.style.display='none'" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.95);z-index:99999;align-items:center;justify-content:center;padding:20px;">
-  <button onclick="document.getElementById('photoViewer').style.display='none'" style="position:absolute;top:20px;right:20px;background:white;color:#333;border:0;border-radius:50%;width:42px;height:42px;font-size:24px;">×</button>
-  <img id="photoViewerImage" style="max-width:100%;max-height:90%;object-fit:contain;border-radius:8px;">
+  <button onclick="document.getElementById('photoViewer').style.display='none'" style="position:absolute;top:20px;right:20px;z-index:100002;background:white;color:#333;border:0;border-radius:50%;width:42px;height:42px;font-size:24px;">×</button>
+  <img id="photoViewerImage" style="display:block;width:auto;height:auto;max-width:90vw;max-height:80vh;object-fit:contain;border-radius:8px;position:relative;z-index:100001;">
 </div>
 </body>
 </html>
