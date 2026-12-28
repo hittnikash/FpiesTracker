@@ -1095,7 +1095,8 @@ async function initializeSupabaseSync() {
   }
 }
 
-let passwordRecoveryMode = false;
+const recoveryParams = new URLSearchParams(window.location.hash.substring(1));
+let passwordRecoveryMode = recoveryParams.get("type") === "recovery";
 
 supabaseClient.auth.onAuthStateChange((event, session) => {
   console.log("AUTH EVENT:", event);
