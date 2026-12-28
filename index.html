@@ -1334,10 +1334,13 @@ async function loadSymptomEpisodes() {
         let media;
 
         if (file.file_type.startsWith("image/")) {
-          media = document.createElement("img");
-          media.style.cssText = "max-width:100%;max-height:260px;border-radius:10px;";
-          media.src = url;
-        } else if (file.file_type.startsWith("video/")) {
+  media = document.createElement("img");
+  media.style.cssText = "max-width:100%;max-height:260px;border-radius:10px;cursor:zoom-in;";
+  media.src = url;
+  media.addEventListener("click", () => {
+    window.open(url, "_blank");
+  });
+} else if (file.file_type.startsWith("video/")) {
           media = document.createElement("video");
           media.controls = true;
           media.playsInline = true;
