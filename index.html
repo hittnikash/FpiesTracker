@@ -1209,12 +1209,14 @@ async function saveSymptomEpisode() {
   const uploadedPaths = [];
 
   try {
-    const rows = [];
+    let uploadStage = "preparing upload";
+const rows = [];
 
     for (const file of symptomFiles) {
       const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
       const path = `${cloudFamilyId}/${episodeId}/${crypto.randomUUID()}_${safeName}`;
 
+      uploadStage = "uploading file to storage";
       const upload = await supabaseClient.storage
         .from("ellodi-media")
         .upload(path, file, {
@@ -1263,7 +1265,7 @@ async function saveSymptomEpisode() {
         .remove(uploadedPaths);
     }
 
-    alert("Upload failed: " + error.message);
+    alert("Upload failed during " + uploadStage + ": " + (error?.message || String(error)));
   } finally {
     symptomSaveButton.disabled = false;
     symptomSaveButton.textContent = "Save symptom episode";
