@@ -418,7 +418,7 @@ input:focus,textarea:focus,select:focus{border-color:#8eaaa0;box-shadow:0 0 0 3p
           <button class="stat-card stat-alert stat-link" id="reactionCountCard" type="button" aria-label="Open reaction log"><span class="stat-label">Reaction episodes</span><strong id="reactionCount">0</strong><span class="stat-note">all-time episodes · tap to view</span></button>
           <button class="stat-card stat-link" id="bmCountCard" type="button" aria-label="Open bowel movement log"><span class="stat-label">Last bowel movement</span><strong id="bmCount">—</strong><span class="stat-note">most recent log · tap to view</span></button>
           <button class="stat-card stat-link" id="medCountCard" type="button" aria-label="Open medication log"><span class="stat-label">Medication doses</span><strong id="medCount">0</strong><span class="stat-note">logged doses · tap to view</span></button>
-          <button class="stat-card bottle-stat" id="bottleCountCard" type="button"><span class="stat-label">Bottle feeds today</span><strong id="bottleCount">0</strong><span class="stat-note">tap to view feeding log</span></button>
+          <button class="stat-card bottle-stat" id="bottleCountCard" type="button"><span class="stat-label">Bottle feeds today</span><strong id="bottleCount">0</strong><span class="stat-note" id="lastBottleFeed">Last finished: —</span></button>
           <button class="stat-card bottle-stat" id="bottleVolumeCard" type="button"><span class="stat-label">Milk consumed today</span><strong id="bottleVolume">0 mL</strong><span class="stat-note" id="bottleOunces">0.0 oz · tap to view</span></button>
         </div>
         <div class="content-grid">
@@ -662,6 +662,29 @@ const supabaseClient = window.supabase.createClient(
     $("medCount").textContent=list.filter(e=>e.type==="med").length;
     const todaysBottles=entries.filter(e=>e.type==="bottle"&&e.date===anchor&&e.endTime);
     const totalMl=todaysBottles.reduce((sum,e)=>sum+(Number(e.amountConsumed)||0),0);
+    const lastCompletedBottle = entries
+  .filter(e => e.type === "bottle" && e.endTime)
+  .sort((a, b) => {
+    const aEnd = `${a.endDate || a.date}T${a.endTime}`;
+    const bEnd = `${b.endDate || b.date}T${b.endTime}`;
+    return bEnd.localeCompare(aEnd);
+  })[0];
+
+const lastBottleFeedLabel = $("lastBottleFeed");
+
+if (lastBottleFeedLabel) {
+  if (lastCompletedBottle) {
+    const finishDate = lastCompletedBottle.endDate || lastCompletedBottle.date;
+    const finishText = prettyTime(lastCompletedBottle.endTime);
+
+    lastBottleFeedLabel.textContent =
+      finishDate === today()
+        ? `Last finished: ${finishText}`
+        : `Last finished: ${prettyDate(finishDate)} · ${finishText}`;
+  } else {
+    lastBottleFeedLabel.textContent = "No completed feeds yet";
+  }
+}
     const bottleCountLabel=$("bottleCountCard")?.querySelector(".stat-label");if(bottleCountLabel)bottleCountLabel.textContent=anchor===today()?"Bottle feeds today":`Bottle feeds · ${prettyDate(anchor)}`;
     const bottleVolumeLabel=$("bottleVolumeCard")?.querySelector(".stat-label");if(bottleVolumeLabel)bottleVolumeLabel.textContent=anchor===today()?"Milk consumed today":`Milk consumed · ${prettyDate(anchor)}`;
     $("bottleCount").textContent=todaysBottles.length;$("bottleVolume").textContent=`${Math.round(totalMl)} mL`;$("bottleOunces").textContent=`${(totalMl/29.5735).toFixed(1)} oz · tap to view`;
