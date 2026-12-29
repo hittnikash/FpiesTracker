@@ -484,7 +484,16 @@ input:focus,textarea:focus,select:focus{border-color:#8eaaa0;box-shadow:0 0 0 3p
       </section>
       <section class="page" id="page-medications">
         <div class="section-title"><div><p class="eyebrow">MEDICATION LOG</p><h2>Medications</h2><p class="muted">Record each dose as given; keep prescribed instructions in the notes.</p></div><button class="button button-primary" data-open-type="med">＋ Log dose</button></div>
-        <div class="panel reminder-panel"><div class="panel-heading"><div><p class="eyebrow">PERSONALIZED SCHEDULE</p><h3>Medication reminders</h3><p class="muted">Add each medication, dose, and one or more daily reminder times.</p></div><button class="button button-primary" id="addMedicationSchedule" type="button">＋ Add medication</button></div><div class="reminder-note">Allow notifications in this browser for on-screen reminders while the tracker is open. Browser notifications may not fire when the app is closed; use your phone's alarm/reminder app for dependable background alerts.</div><div class="reminder-actions"><button class="button button-secondary" id="enableNotifications" type="button">Enable notifications</button><span id="notificationStatus" class="muted small"></span></div><div id="medicationSchedules" class="schedule-list"></div><div id="dueMedicationReminders" class="due-reminders"></div></div><div id="medList" class="record-list"></div>
+        <div class="panel reminder-panel"><div class="panel-heading"><div><p class="eyebrow">PERSONALIZED SCHEDULE</p><h3>Medication reminders</h3><p class="muted">Add each medication, dose, and one or more daily reminder times.</p></div><button class="button button-primary" id="addMedicationSchedule" type="button">＋ Add medication</button></div><div class="reminder-note">Allow notifications in this browser for on-screen reminders while the tracker is open. Browser notifications may not fire when the app is closed; use your phone's alarm/reminder app for dependable background alerts.</div><div class="reminder-actions"><button class="button button-secondary" id="enableNotifications" type="button">Enable notifications</button><span id="notificationStatus" class="muted small"></span></div><div id="medicationSchedules" class="schedule-list"></div><div id="dueMedicationReminders" class="due-reminders"></div></div><div class="panel">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">DOSE HISTORY</p>
+              <h3>Given Medications</h3>
+            </div>
+            <span class="soft-tag">Logged doses</span>
+          </div>
+          <div id="medList" class="record-list"></div>
+        </div>
       </section>
 
 <section class="page" id="page-symptoms">
@@ -846,11 +855,25 @@ let activeLibraryFilter = "";
     }
   }
 });
+function medicationDoseAlreadyLogged(m, date, time) {
+  return entries.some(e =>
+    e.type === "med" &&
+    (
+      e.scheduleKey === `${m.id}|${date}|${time}` ||
+      (
+        e.date === date &&
+        e.time === time &&
+        (e.medName || "").trim().toLowerCase() ===
+          (m.name || "").trim().toLowerCase()
+      )
+    )
+  );
+}
   function renderMedicationSchedules(){
     const host=$("medicationSchedules");if(!host)return;
     host.innerHTML=medicationSchedules.length?medicationSchedules.map(m=>`<article class="schedule-card ${m.enabled===false?"is-paused":""}"><div class="schedule-card-main"><b>${esc(m.name)}</b><span>${esc(m.dose||"Dose not specified")}</span><small>${(m.times||[]).map(prettyTime).join(" · ")}${m.notes?" · "+esc(m.notes):""}</small></div><span class="soft-tag">${m.enabled===false?"Paused":"Active"}</span><div class="schedule-card-actions"><button class="mini-button" data-med-schedule-edit="${esc(m.id)}">Edit</button><button class="mini-button" data-med-schedule-toggle="${esc(m.id)}">${m.enabled===false?"Resume":"Pause"}</button><button class="mini-button" data-med-schedule-delete="${esc(m.id)}">Delete</button></div></article>`).join(""):'<div class="empty-state">No medication reminders set up yet. Add a medication to create a schedule.</div>';
     const due=$("dueMedicationReminders");const now=new Date(),day=today(),current=now.toTimeString().slice(0,5);let reminders=[];
-    medicationSchedules.filter(m=>m.enabled!==false).forEach(m=>(m.times||[]).forEach(time=>{const key=`${m.id}|${day}|${time}`;const logged=entries.some(e=>e.type==="med"&&e.scheduleKey===key);if(!logged&&time<=current)reminders.push({m,time,key});}));
+    medicationSchedules.filter(m=>m.enabled!==false).forEach(m=>(m.times||[]).forEach(time=>{const key=`${m.id}|${day}|${time}`;const logged = medicationDoseAlreadyLogged(m, day, time);if(!logged&&time<=current)reminders.push({m,time,key});}));
     due.innerHTML=reminders.length?'<h4>Due today</h4>'+reminders.map(x=>`<div class="due-reminder"><div><b>${esc(x.m.name)}</b><small>${esc(x.m.dose||"Dose unspecified")} · scheduled ${esc(prettyTime(x.time))}</small></div><div><button class="mini-button" data-dose-status="given" data-schedule-key="${esc(x.key)}" data-schedule-id="${esc(x.m.id)}">Mark given</button><button class="mini-button" data-dose-status="skipped" data-schedule-key="${esc(x.key)}" data-schedule-id="${esc(x.m.id)}">Skipped</button></div></div>`).join(""):'<p class="small muted">No scheduled doses are currently overdue.</p>';
     $("notificationStatus").textContent=!("Notification" in window)?"Notifications are not supported in this browser.":Notification.permission==="granted"?"Notifications enabled in this browser.":Notification.permission==="denied"?"Notifications blocked in browser settings.":"Notifications not enabled.";
   }
@@ -861,7 +884,7 @@ let activeLibraryFilter = "";
   $("enableNotifications").addEventListener("click",async()=>{if("Notification" in window){try{await Notification.requestPermission();renderMedicationSchedules();}catch{}}});
   $("bmThreshold").addEventListener("change",ev=>{bmThresholdHours=Number(ev.target.value)||48;localStorage.setItem("ellodi-bm-threshold-hours",String(bmThresholdHours));renderBMReminder();});
   document.addEventListener("click",ev=>{const edit=ev.target.closest("[data-med-schedule-edit]");const toggle=ev.target.closest("[data-med-schedule-toggle]");const del=ev.target.closest("[data-med-schedule-delete]");const dose=ev.target.closest("[data-dose-status]");if(edit){const m=medicationSchedules.find(x=>x.id===edit.dataset.medScheduleEdit);if(m)openMedicationSchedule(m);}if(toggle){const m=medicationSchedules.find(x=>x.id===toggle.dataset.medScheduleToggle);if(m){m.enabled=m.enabled===false;saveMedicationSchedules();}}if(del){const m=medicationSchedules.find(x=>x.id===del.dataset.medScheduleDelete);if(m&&confirm(`Delete reminders for ${m.name}? Existing dose records will remain.`)){medicationSchedules=medicationSchedules.filter(x=>x.id!==m.id);saveMedicationSchedules();}}if(dose){const m=medicationSchedules.find(x=>x.id===dose.dataset.scheduleId);if(m){const [sid,date,time]=dose.dataset.scheduleKey.split("|");entries.push({id:uid(),type:"med",date,time,medName:m.name,dose:m.dose,route:"By mouth",reason:"Scheduled dose",response:dose.dataset.doseStatus==="skipped"?"Skipped":"Given",doseStatus:dose.dataset.doseStatus,scheduleId:m.id,scheduleKey:dose.dataset.scheduleKey});save();}}});
-  function checkMedicationNotifications(){if(!("Notification" in window)||Notification.permission!=="granted")return;const now=new Date(),day=today(),current=now.toTimeString().slice(0,5);medicationSchedules.filter(m=>m.enabled!==false&&m.notify!==false).forEach(m=>(m.times||[]).forEach(time=>{const key=`${m.id}|${day}|${time}`,logged=entries.some(e=>e.type==="med"&&e.scheduleKey===key);if(!logged&&time<=current&&time>=new Date(now.getTime()-10*60000).toTimeString().slice(0,5)){const sentKey="ellodi-notified-"+key;if(!sessionStorage.getItem(sentKey)){new Notification(`Medication reminder: ${m.name}`,{body:`${m.dose||"Dose not specified"} · scheduled ${prettyTime(time)}`});sessionStorage.setItem(sentKey,"1");}}}));}
+  function checkMedicationNotifications(){if(!("Notification" in window)||Notification.permission!=="granted")return;const now=new Date(),day=today(),current=now.toTimeString().slice(0,5);medicationSchedules.filter(m=>m.enabled!==false&&m.notify!==false).forEach(m=>(m.times||[]).forEach(time=>{const key=`${m.id}|${day}|${time}`,logged=medicationDoseAlreadyLogged(m,day,time);if(!logged&&time<=current&&time>=new Date(now.getTime()-10*60000).toTimeString().slice(0,5)){const sentKey="ellodi-notified-"+key;if(!sessionStorage.getItem(sentKey)){new Notification(`Medication reminder: ${m.name}`,{body:`${m.dose||"Dose not specified"} · scheduled ${prettyTime(time)}`});sessionStorage.setItem(sentKey,"1");}}}));}
   setInterval(()=>{checkMedicationNotifications();renderMedicationSchedules();renderBMReminder();},60000);
 
   function bottleDuration(e){if(!e.endTime)return "In progress";const start=new Date(`${e.date}T${e.time||"00:00"}:00`),end=new Date(`${e.endDate||e.date}T${e.endTime}:00`);let mins=Math.max(0,Math.round((end-start)/60000));const h=Math.floor(mins/60),m=mins%60;return h?`${h} hr ${m} min`:`${m} min`;}
@@ -955,11 +978,23 @@ let activeLibraryFilter = "";
       <p class="small muted">Check any scheduled dose given during this feed.</p>
       ${activeSchedules.map(m => (m.times || []).map(time => {
         const key = `${m.id}|${doseDate}|${time}`;
-        const existing = entries.find(e =>
-          e.type === "med" && e.scheduleKey === key
-        );
-        const given = existing &&
-          (existing.doseStatus === "given" || existing.response === "Given");
+        const alreadyLogged = medicationDoseAlreadyLogged(m, doseDate, time);
+
+const existing = alreadyLogged
+  ? entries.find(e =>
+      e.type === "med" &&
+      (
+        e.scheduleKey === key ||
+        (
+          e.date === doseDate &&
+          e.time === time &&
+          (e.medName || "").trim().toLowerCase() ===
+            (m.name || "").trim().toLowerCase()
+        )
+      )
+    )
+  : null;
+  const given = existing && existing.doseStatus !== "skipped";
 
         return `
           <label class="checkbox-label" style="margin:9px 0;">
@@ -986,6 +1021,7 @@ let activeLibraryFilter = "";
     $("formEyebrow").textContent=editing?"UPDATE ENTRY":"NEW ENTRY";
     $("entryDate").value=entry?.date||anchor;$("entryTime").value=entry?.time||new Date().toTimeString().slice(0,5);
     $("dynamicFields").innerHTML=fields[type];
+    if (type === "bottle") renderBottleMedicationChecks();
     if(entry){for(const [key,val] of Object.entries(entry)){const input=document.querySelector(`#dynamicFields [name="${key}"]`);if(input)input.value=val??"";}}
     $("entryDialog").showModal();
   }
@@ -1001,7 +1037,51 @@ if(outcome==="green"){
 }
 
 if(outcome!=="unknown")f.outcome=outcome;f.date=f.date||e.date;saveFoods();plannedTrials.forEach(p=>{if(p.foodId===f.id||p.name.toLowerCase()===e.name.toLowerCase()){p.logged=true;if(outcome!=="unknown")p.outcome=outcome;}});localStorage.setItem("ellodi-weekly-plans-v1",JSON.stringify(plannedTrials));}$("entryDialog").close();save();});
-  function setTab(tab){
+$("entryForm").addEventListener("submit", ev => {
+  if (
+    $("entryType").value !== "bottle" ||
+    !$("entryDate").value ||
+    !$("entryTime").value
+  ) return;
+
+  const checked = document.querySelectorAll(
+    '#bottleMedicationChecks input[data-bottle-schedule-key]:checked:not(:disabled)'
+  );
+
+  checked.forEach(box => {
+    const key = box.dataset.bottleScheduleKey;
+
+    if (medicationDoseAlreadyLogged(medicationSchedules.find(m => m.id === key.split("|")[0]), key.split("|")[1], key.split("|")[2])) {
+  return;
+}
+
+    const [scheduleId, scheduledDate, scheduledTime] = key.split("|");
+    const medication = medicationSchedules.find(m => m.id === scheduleId);
+
+    if (!medication) return;
+
+    const now = new Date();
+
+    entries.push({
+      id: uid(),
+      type: "med",
+      date: today(),
+      time: now.toTimeString().slice(0, 5),
+      medName: medication.name,
+      dose: medication.dose || "",
+      route: "By mouth",
+      reason: "Scheduled dose",
+      response: "Given",
+      doseStatus: "given",
+      scheduleId: medication.id,
+      scheduleKey: key,
+      scheduledDate,
+      scheduledTime,
+      administeredAt: now.toISOString()
+    });
+  });
+}, true);
+function setTab(tab){
     activeTab=tab;
     document.querySelectorAll(".nav-tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
     document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+tab));
