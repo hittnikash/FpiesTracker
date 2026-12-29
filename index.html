@@ -113,7 +113,29 @@ input:focus,textarea:focus,select:focus{border-color:#8eaaa0;box-shadow:0 0 0 3p
 .library-leaf{display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:14px;background:#d6e7dc;color:#527e72;font-size:23px}
 .library-intro strong{font:700 13px Manrope,sans-serif}.library-intro p{font-size:11px;color:#71847b;margin:4px 0 0}
 .library-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}
-.library-stat{display:flex;flex-direction:column;gap:5px;padding:13px 15px;border-radius:13px;background:#fffefa;border:1px solid #e5e9e1;box-shadow:0 3px 12px #385c4b08}
+.library-stat{
+  display:flex;
+  flex-direction:column;
+  gap:5px;
+  padding:13px 15px;
+  border-radius:13px;
+  background:#fffefa;
+  border:1px solid #e5e9e1;
+  box-shadow:0 3px 12px #385c4b08;
+  cursor:pointer;
+  text-align:left;
+  font:inherit;
+  transition:background .2s,border-color .2s,transform .2s;
+}
+.library-stat:hover{
+  background:#edf4ee;
+  border-color:#a9c5b5;
+  transform:translateY(-2px);
+}
+.library-stat.active{
+  background:#e2eee5;
+  border:2px solid #719b83;
+}
 .library-stat span{font-size:10px;color:#758983}.library-stat b{font:800 22px Manrope;color:#426f6b}.library-stat.featured{background:#e8f0e9;border-color:#dce8dc}
 .library-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 17px}
 .library-searchbox{display:flex;align-items:center;gap:9px;width:min(100%,520px);background:#fffefa;border:1px solid #e1e7df;border-radius:12px;padding:0 13px;color:#78918a}
@@ -625,6 +647,7 @@ const supabaseClient = window.supabase.createClient(
   }
   function renderAll(){renderOverview();renderLists();renderSearch();renderFoodLibrary();renderPlanner();renderBottleUI();$("anchorDate").value=anchor;document.querySelectorAll(".period-button").forEach(b=>b.classList.toggle("active",b.dataset.period===period));}
   function renderOverview(){
+                      
     const list=currentEntries(),[a,b]=bounds();
     $("rangeTitle").textContent=period==="day"?"Daily snapshot":period==="week"?"Weekly snapshot":"Monthly snapshot";
     $("rangeSubtitle").textContent=rangeLabel();
@@ -647,7 +670,15 @@ const supabaseClient = window.supabase.createClient(
   function allSearchText(e){return [e.date,e.time,e.type,...Object.values(e)].join(" ").toLowerCase();}
   function renderSearch(){const q=$("globalSearch").value.trim().toLowerCase();if(!q){$("searchResults").innerHTML='<p class="muted">Search all saved entries, not just the selected date range.</p>';$("searchCount").textContent="";return;}const found=entries.filter(e=>allSearchText(e).includes(q)).sort(sortNewest).slice(0,60);$("searchCount").textContent=`${found.length} match${found.length===1?"":"es"}${found.length===60?" (first 60)":""}`;$("searchResults").innerHTML=found.length?found.map(e=>`<div class="search-result"><time>${esc(dateTime(e))}</time><div><b>${esc(titleFor(e))} · ${esc(typeName(e.type))}</b><p>${esc(detailFor(e))} ${esc(e.notes||"")}</p></div></div>`).join(""):'<p class="empty-state">No matching entries found.</p>';}
 
-  const foodStatuses = {untested:"Untested",introduced:"Introduced",tolerated:"Tolerated",suspected:"Suspected trigger",confirmed:"Confirmed trigger"};
+  const foodStatuses = {
+  untested: "Not Yet Tried",
+  introduced: "Introduced",
+  tolerated: "Tolerated",
+  notTolerated: "Not Tolerated",
+  suspected: "Not Tolerated",
+  confirmed: "Not Tolerated"
+};
+let activeLibraryFilter = "";
   const libraryCategories = ["Fruit","Vegetable","Grain & starch","Protein","Dairy & alternatives","Other"];
   function foodCategory(food){
     if(food.category && libraryCategories.includes(food.category)) return food.category;
@@ -661,11 +692,33 @@ const supabaseClient = window.supabase.createClient(
     return "Other";
   }
   function renderFoodLibrary(){
-    const counts=Object.entries(foodStatuses).map(([key,label])=>({key,label,count:foods.filter(f=>f.status===key).length}));
-    const total=foods.length, tried=foods.filter(f=>["introduced","tolerated","suspected","confirmed"].includes(f.status)).length;
-    $("librarySummary").innerHTML=`<div class="library-stat featured"><span>Foods saved</span><b>${total}</b></div><div class="library-stat"><span>Introduced</span><b>${tried}</b></div><div class="library-stat"><span>Tolerated</span><b>${foods.filter(f=>f.status==="tolerated").length}</b></div><div class="library-stat"><span>Need a first try</span><b>${foods.filter(f=>f.status==="untested").length}</b></div>`;
+    const total=foods.length;
+  
+    $("librarySummary").innerHTML=`
+  <button class="library-stat ${activeLibraryFilter==="introduced"?"active":""}" data-library-filter="introduced">
+    <span>Introduced</span><b>${foods.filter(f=>f.status==="introduced").length}</b>
+  </button>
+  <button class="library-stat ${activeLibraryFilter==="tolerated"?"active":""}" data-library-filter="tolerated">
+    <span>Tolerated</span><b>${foods.filter(f=>f.status==="tolerated").length}</b>
+  </button>
+
+<button class="library-stat ${activeLibraryFilter==="notTolerated"?"active":""}" data-library-filter="notTolerated">
+    <span>Not Tolerated</span><b>${foods.filter(f=>["notTolerated","suspected","confirmed"].includes(f.status)).length}</b>
+  </button>
+  <button class="library-stat ${activeLibraryFilter==="untested"?"active":""}" data-library-filter="untested">
+    <span>Not Yet Tried</span><b>${foods.filter(f=>f.status==="untested").length}</b>
+  </button>`;
     const query=($("librarySearch").value||"").trim().toLowerCase();
-    const shown=foods.filter(f=>(f.name+" "+(f.notes||"")).toLowerCase().includes(query)).sort((a,b)=>a.name.localeCompare(b.name));
+    const shown=foods.filter(f=>{
+  const matchesSearch=(f.name+" "+(f.notes||"")).toLowerCase().includes(query);
+
+  const matchesStatus=!activeLibraryFilter ||
+    (activeLibraryFilter==="notTolerated"
+      ? ["notTolerated","suspected","confirmed"].includes(f.status)
+      : f.status===activeLibraryFilter);
+
+  return matchesSearch && matchesStatus;
+}).sort((a,b)=>a.name.localeCompare(b.name));
     $("libraryCount").textContent=`${shown.length} of ${total} foods`;
     const groups=libraryCategories.map(category=>({category,items:shown.filter(f=>foodCategory(f)===category)})).filter(g=>g.items.length);
     const icons={"Fruit":"◒","Vegetable":"❋","Grain & starch":"✳","Protein":"◈","Dairy & alternatives":"❀","Other":"✦"};
@@ -691,6 +744,15 @@ const supabaseClient = window.supabase.createClient(
   $("closeFoodDialog").addEventListener("click",()=>$("foodDialog").close());
   $("cancelFoodDialog").addEventListener("click",()=>$("foodDialog").close());
   $("librarySearch").addEventListener("input",renderFoodLibrary);
+  $("librarySummary").addEventListener("click",ev=>{
+  const card=ev.target.closest("[data-library-filter]");
+  if(!card)return;
+  const selected=card.dataset.libraryFilter;
+  activeLibraryFilter=activeLibraryFilter===selected?"":selected;
+
+  renderFoodLibrary();
+});
+
   document.addEventListener("change",ev=>{
     const select=ev.target.closest("[data-food-status]");
     if(select){const item=foods.find(f=>f.id===select.dataset.foodStatus);if(item){item.status=select.value;saveFoods();}}
@@ -719,10 +781,45 @@ const supabaseClient = window.supabase.createClient(
   function addPlan(name,date){let food=foods.find(f=>f.name.toLowerCase()===name.toLowerCase());if(!food){food={id:uid(),name,status:"untested",risk:"",outcome:"unknown",isReference:false};foods.push(food);localStorage.setItem("ellodi-food-library-v1",JSON.stringify(foods));}plannedTrials.push({id:uid(),foodId:food.id,name:food.name,date,outcome:"unknown"});savePlans();}
   $("plannerWeek").value=startOfWeek(today());$("plannerWeek").addEventListener("change",renderPlanner);
   $("planFoodDate").value=today();$("addPlannedFood").addEventListener("click",()=>{const name=$("planFoodName").value.trim(),date=$("planFoodDate").value;if(!name||!date){alert("Enter a food and planned date.");return;}addPlan(name,date);$("planFoodName").value="";});
-  document.addEventListener("change",ev=>{const risk=ev.target.closest("[data-risk-change]");if(risk){const f=foods.find(x=>x.id===risk.dataset.riskChange);if(f){f.risk=risk.value;f.isReference=false;saveFoods();}}const observed=ev.target.closest("[data-outcome-change]");if(observed){const f=foods.find(x=>x.id===observed.dataset.outcomeChange);if(f){f.outcome=observed.value;saveFoods();}}const out=ev.target.closest("[data-plan-outcome]");if(out){const p=plannedTrials.find(x=>x.id===out.dataset.planOutcome);if(p){p.outcome=out.value;savePlans();}}});
+
   document.addEventListener("submit",ev=>{const form=ev.target.closest("[data-risk-add]");if(form){ev.preventDefault();const name=form.elements.food.value.trim();if(!name)return;const risk=form.dataset.risk;let f=foods.find(x=>x.name.toLowerCase()===name.toLowerCase());if(f){f.risk=risk;f.isReference=false;}else foods.push({id:uid(),name,status:"untested",risk,outcome:"unknown",isReference:false});saveFoods();}});
   document.addEventListener("click",ev=>{const remove=ev.target.closest("[data-plan-remove]");if(remove){plannedTrials=plannedTrials.filter(p=>p.id!==remove.dataset.planRemove);savePlans();}});
+  document.addEventListener("change",ev=>{
+  const risk=ev.target.closest("[data-risk-change]");
+  if(risk){
+    const f=foods.find(x=>x.id===risk.dataset.riskChange);
+    if(f){
+      f.risk=risk.value;
+      f.isReference=false;
+      saveFoods();
+    }
+  }
 
+  const observed=ev.target.closest("[data-outcome-change]");
+  if(observed){
+    const f=foods.find(x=>x.id===observed.dataset.outcomeChange);
+    if(f){
+      f.outcome=observed.value;
+
+      if(observed.value==="green"){
+        f.status="tolerated";
+      }else if(observed.value==="orange"||observed.value==="red"){
+        f.status="notTolerated";
+      }
+
+      saveFoods();
+    }
+  }
+
+  const out=ev.target.closest("[data-plan-outcome]");
+  if(out){
+    const p=plannedTrials.find(x=>x.id===out.dataset.planOutcome);
+    if(p){
+      p.outcome=out.value;
+      savePlans();
+    }
+  }
+});
   function renderMedicationSchedules(){
     const host=$("medicationSchedules");if(!host)return;
     host.innerHTML=medicationSchedules.length?medicationSchedules.map(m=>`<article class="schedule-card ${m.enabled===false?"is-paused":""}"><div class="schedule-card-main"><b>${esc(m.name)}</b><span>${esc(m.dose||"Dose not specified")}</span><small>${(m.times||[]).map(prettyTime).join(" · ")}${m.notes?" · "+esc(m.notes):""}</small></div><span class="soft-tag">${m.enabled===false?"Paused":"Active"}</span><div class="schedule-card-actions"><button class="mini-button" data-med-schedule-edit="${esc(m.id)}">Edit</button><button class="mini-button" data-med-schedule-toggle="${esc(m.id)}">${m.enabled===false?"Resume":"Pause"}</button><button class="mini-button" data-med-schedule-delete="${esc(m.id)}">Delete</button></div></article>`).join(""):'<div class="empty-state">No medication reminders set up yet. Add a medication to create a schedule.</div>';
@@ -821,7 +918,17 @@ const supabaseClient = window.supabase.createClient(
     $("entryDialog").showModal();
   }
   function readForm(){const type=$("entryType").value;const obj={id:$("entryId").value||uid(),type,date:$("entryDate").value,time:$("entryTime").value,notes:$("entryNotes").value.trim()};$("dynamicFields").querySelectorAll("[name]").forEach(el=>obj[el.name]=el.value.trim());return obj;}
-  $("entryForm").addEventListener("submit",ev=>{ev.preventDefault();const e=readForm();if(!e.date||!e.time)return;const i=entries.findIndex(x=>x.id===e.id);if(i>=0)entries[i]=e;else entries.push(e);if(e.type==="bottle"&&activeBottle&&activeBottle.date===e.date&&activeBottle.time===e.time&&e.endTime){activeBottle=null;localStorage.removeItem("ellodi-active-bottle-v1");}if(e.type==="food"&&e.name){let f=foods.find(x=>x.name.toLowerCase()===e.name.toLowerCase());if(!f){f={id:uid(),name:e.name,status:"introduced",risk:"",outcome:"unknown",isReference:false};foods.push(f);}f.status="introduced";const outcome=outcomeFromResponse(e.response);if(outcome!=="unknown")f.outcome=outcome;f.date=f.date||e.date;localStorage.setItem("ellodi-food-library-v1",JSON.stringify(foods));plannedTrials.forEach(p=>{if(p.foodId===f.id||p.name.toLowerCase()===e.name.toLowerCase()){p.logged=true;if(outcome!=="unknown")p.outcome=outcome;}});localStorage.setItem("ellodi-weekly-plans-v1",JSON.stringify(plannedTrials));}$("entryDialog").close();save();});
+  $("entryForm").addEventListener("submit",ev=>{ev.preventDefault();const e=readForm();if(!e.date||!e.time)return;const i=entries.findIndex(x=>x.id===e.id);if(i>=0)entries[i]=e;else entries.push(e);if(e.type==="bottle"&&activeBottle&&activeBottle.date===e.date&&activeBottle.time===e.time&&e.endTime){activeBottle=null;localStorage.removeItem("ellodi-active-bottle-v1");}if(e.type==="food"&&e.name){let f=foods.find(x=>x.name.toLowerCase()===e.name.toLowerCase());if(!f){f={id:uid(),name:e.name,status:"introduced",risk:"",outcome:"unknown",isReference:false};foods.push(f);}const outcome=outcomeFromResponse(e.response);
+
+if(outcome==="green"){
+  f.status="tolerated";
+}else if(outcome==="orange"||outcome==="red"){
+  f.status="notTolerated";
+}else if(f.status==="untested"){
+  f.status="introduced";
+}
+
+if(outcome!=="unknown")f.outcome=outcome;f.date=f.date||e.date;saveFoods();plannedTrials.forEach(p=>{if(p.foodId===f.id||p.name.toLowerCase()===e.name.toLowerCase()){p.logged=true;if(outcome!=="unknown")p.outcome=outcome;}});localStorage.setItem("ellodi-weekly-plans-v1",JSON.stringify(plannedTrials));}$("entryDialog").close();save();});
   function setTab(tab){
     activeTab=tab;
     document.querySelectorAll(".nav-tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
@@ -1199,15 +1306,10 @@ async function saveSymptomEpisode() {
   const notes = document.getElementById("symptomNotes").value.trim();
   const dateValue = document.getElementById("symptomDate").value;
 
-  if (!notes && !symptomFiles.length) {
-    alert("Please enter observations or select a photo/video.");
-    return;
-  }
-
-  if (!symptomFiles.length) {
-    alert("Please attach at least one photo or video to save this episode.");
-    return;
-  }
+  if (!notes) {
+  alert("Please enter some symptom observations before saving.");
+  return;
+}
 
   symptomSaveButton.disabled = true;
   symptomSaveButton.textContent = "Uploading...";
@@ -1216,44 +1318,64 @@ async function saveSymptomEpisode() {
   const uploadedPaths = [];
 
   try {
-    let uploadStage = "preparing upload";
+    let uploadStage = "saving symptom entry";
 const rows = [];
 
-    for (const file of symptomFiles) {
-      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-      const path = `${cloudFamilyId}/${episodeId}/${crypto.randomUUID()}_${safeName}`;
+const recordedAt = dateValue
+  ? new Date(dateValue + "T12:00:00").toISOString()
+  : new Date().toISOString();
 
-      uploadStage = "uploading file to storage";
-      const upload = await supabaseClient.storage
-        .from("ellodi-media")
-        .upload(path, file, {
-          contentType: file.type || "application/octet-stream",
-          upsert: false
-        });
+// Save the journal entry, even without attachments
+const episodeSaved = await supabaseClient
+  .from("symptom_episodes")
+  .insert({
+    family_id: cloudFamilyId,
+    episode_id: episodeId,
+    caption: notes,
+    recorded_at: recordedAt
+  });
 
-      if (upload.error) throw upload.error;
+if (episodeSaved.error) throw episodeSaved.error;
 
-      uploadedPaths.push(path);
+// Upload attachments only if selected
+for (const file of symptomFiles) {
+  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+  const path = `${cloudFamilyId}/${episodeId}/${crypto.randomUUID()}_${safeName}`;
 
-      rows.push({
-        family_id: cloudFamilyId,
-        episode_id: episodeId,
-        file_path: path,
-        file_name: file.name,
-        file_type: file.type || "application/octet-stream",
-        caption: notes,
-        recorded_at: dateValue
-          ? new Date(dateValue).toISOString()
-          : new Date().toISOString()
-      });
-    }
+  uploadStage = "uploading file to storage";
 
-    const saved = await supabaseClient
-      .from("symptom_media")
-      .insert(rows);
+  const upload = await supabaseClient.storage
+    .from("ellodi-media")
+    .upload(path, file, {
+      contentType: file.type || "application/octet-stream",
+      upsert: false
+    });
 
-    if (saved.error) throw saved.error;
+  if (upload.error) throw upload.error;
 
+  uploadedPaths.push(path);
+
+  rows.push({
+    family_id: cloudFamilyId,
+    episode_id: episodeId,
+    file_path: path,
+    file_name: file.name,
+    file_type: file.type || "application/octet-stream",
+    caption: notes,
+    recorded_at: recordedAt
+  });
+}
+
+// Only insert media records when attachments exist
+if (rows.length > 0) {
+  const saved = await supabaseClient
+    .from("symptom_media")
+    .insert(rows);
+
+  if (saved.error) throw saved.error;
+}
+
+     
     document.getElementById("symptomNotes").value = "";
     document.getElementById("symptomDate").value = "";
     symptomFileInput.value = "";
@@ -1286,46 +1408,84 @@ async function loadSymptomEpisodes() {
 
   list.textContent = "Loading episodes...";
 
-  const result = await supabaseClient
+  const [episodeResult, mediaResult] = await Promise.all([
+  supabaseClient
+    .from("symptom_episodes")
+    .select("*")
+    .eq("family_id", cloudFamilyId)
+    .order("recorded_at", { ascending: false }),
+
+  supabaseClient
     .from("symptom_media")
     .select("*")
     .eq("family_id", cloudFamilyId)
-    .order("recorded_at", { ascending: false });
+    .order("recorded_at", { ascending: false })
+]);
+
+if (episodeResult.error || mediaResult.error) {
+  list.textContent = "Could not load episodes: " +
+    (episodeResult.error?.message || mediaResult.error?.message);
+  return;
+}
+
+const episodeRecords = episodeResult.data || [];
+const mediaRecords = mediaResult.data || [];
 
   if (result.error) {
     list.textContent = "Could not load episodes: " + result.error.message;
     return;
   }
-
   list.innerHTML = "";
 
-  const groups = {};
+const episodeMap = new Map();
 
-  result.data.forEach(file => {
-    if (!groups[file.episode_id]) groups[file.episode_id] = [];
-    groups[file.episode_id].push(file);
+// Add saved journal entries
+episodeRecords.forEach(entry => {
+  episodeMap.set(entry.episode_id, {
+    episodeId: entry.episode_id,
+    recordedAt: entry.recorded_at,
+    caption: entry.caption,
+    files: []
   });
+});
 
-  const episodes = Object.values(groups);
-
-  if (!episodes.length) {
-    list.textContent = "No symptom episodes saved yet.";
-    return;
+// Add photos and videos, including older episodes
+mediaRecords.forEach(file => {
+  if (!episodeMap.has(file.episode_id)) {
+    episodeMap.set(file.episode_id, {
+      episodeId: file.episode_id,
+      recordedAt: file.recorded_at,
+      caption: file.caption,
+      files: []
+    });
   }
 
-  for (const files of episodes) {
-    const episodeId = files[0].episode_id;
+  episodeMap.get(file.episode_id).files.push(file);
+});
+
+const episodes = Array.from(episodeMap.values())
+  .sort((a, b) => new Date(b.recordedAt) - new Date(a.recordedAt));
+
+if (!episodes.length) {
+  list.textContent = "No symptom episodes saved yet.";
+  return;
+}
+
+for (const episode of episodes) {
+  const episodeId = episode.episodeId;
+  const files = episode.files;
+  
 
     const card = document.createElement("div");
     card.className = "record-card";
     card.style.cssText = "display:block;margin-bottom:14px;padding:16px;";
 
     const date = document.createElement("h4");
-    date.textContent = new Date(files[0].recorded_at).toLocaleString();
+    date.textContent = new Date(episode.recordedAt).toLocaleString();
     card.appendChild(date);
 
     const notes = document.createElement("p");
-    notes.textContent = files[0].caption || "No additional notes.";
+    notes.textContent = episode.caption || "No additional notes.";
     card.appendChild(notes);
 
     for (const file of files) {
@@ -1390,6 +1550,14 @@ async function loadSymptomEpisodes() {
 
           if (deleted.error) throw deleted.error;
 
+          const deletedEpisode = await supabaseClient
+  .from("symptom_episodes")
+  .delete()
+  .eq("family_id", cloudFamilyId)
+  .eq("episode_id", episodeId);
+
+if (deletedEpisode.error) throw deletedEpisode.error;
+
           await loadSymptomEpisodes();
         } catch (error) {
           console.error("Media deletion failed:", error);
@@ -1421,19 +1589,13 @@ async function loadSymptomEpisodes() {
       try {
         const paths = files.map(file => file.file_path);
 
-        const removed = await supabaseClient.storage
-          .from("ellodi-media")
-          .remove(paths);
+if (paths.length > 0) {
+  const removed = await supabaseClient.storage
+    .from("ellodi-media")
+    .remove(paths);
 
-        if (removed.error) throw removed.error;
-
-        const deleted = await supabaseClient
-          .from("symptom_media")
-          .delete()
-          .eq("family_id", cloudFamilyId)
-          .eq("episode_id", episodeId);
-
-        if (deleted.error) throw deleted.error;
+  if (removed.error) throw removed.error;
+}
 
         await loadSymptomEpisodes();
       } catch (error) {
