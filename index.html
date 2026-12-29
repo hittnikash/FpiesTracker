@@ -905,7 +905,8 @@ let activeLibraryFilter = "";
       <label>Amount consumed (mL)<input name="amountConsumed" type="number" min="0" step="1" inputmode="decimal" placeholder="Enter actual intake"></label>
       <label>End date<input name="endDate" type="date"></label>
       <label>End time<input name="endTime" type="time"></label>
-      <p class="small muted wide">Duration is calculated automatically from the start and end times. You can edit all details later.</p>
+      <div id="bottleMedicationChecks" class="wide"></div>
+<p class="small muted wide">Duration is calculated automatically from the start and end times. You can edit all details later.</p>
     </div>`,
     reaction:`<div class="dynamic-grid">
       <label class="wide">Symptoms observed<input name="symptoms" required placeholder="e.g. repeated vomiting, pallor, unusual tiredness"></label>
@@ -933,6 +934,51 @@ let activeLibraryFilter = "";
       <label class="wide">Response / side effects<input name="response" placeholder="Optional observations after dose"></label>
     </div>`
   };
+  function renderBottleMedicationChecks() {
+  const host = $("bottleMedicationChecks");
+  if (!host) return;
+
+  const activeSchedules = medicationSchedules.filter(m => m.enabled !== false);
+
+  if (!activeSchedules.length) {
+    host.innerHTML = `
+      <p class="small muted">No active medication schedules.</p>
+    `;
+    return;
+  }
+
+  const doseDate = today();
+
+  host.innerHTML = `
+    <div style="border-top:1px solid var(--line);padding-top:13px;margin-top:5px;">
+      <b style="font-size:12px;">Medication doses</b>
+      <p class="small muted">Check any scheduled dose given during this feed.</p>
+      ${activeSchedules.map(m => (m.times || []).map(time => {
+        const key = `${m.id}|${doseDate}|${time}`;
+        const existing = entries.find(e =>
+          e.type === "med" && e.scheduleKey === key
+        );
+        const given = existing &&
+          (existing.doseStatus === "given" || existing.response === "Given");
+
+        return `
+          <label class="checkbox-label" style="margin:9px 0;">
+            <input
+              type="checkbox"
+              data-bottle-schedule-key="${esc(key)}"
+              ${given ? "checked disabled" : existing ? "disabled" : ""}
+            >
+            <span>
+              ${esc(m.name)} · ${esc(prettyTime(time))}
+              ${existing ? ` — ${given ? "Already given" : "Already recorded"}` : ""}
+              ${m.dose ? ` (${esc(m.dose)})` : ""}
+            </span>
+          </label>
+        `;
+      }).join("")).join("")}
+    </div>
+  `;
+}
   function openForm(type,entry=null){
     $("entryForm").reset();$("entryId").value=entry?.id||"";$("entryType").value=type;
     const editing=!!entry?.id;
