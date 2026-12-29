@@ -654,7 +654,10 @@ const supabaseClient = window.supabase.createClient(
     $("activityRange").textContent=period==="day"?"Selected day":period==="week"?"Selected week":"Selected month";
     const triedFoods = new Set(entries.filter(e=>e.type==="food" && e.name).map(e=>e.name.trim().toLowerCase()));
     $("foodCount").textContent=triedFoods.size;
-    $("reactionCount").textContent=entries.filter(e=>e.type==="reaction").length;
+    $("reactionCount").textContent=entries.filter(e=>
+  e.type==="reaction" ||
+  (e.type==="food" && ["Possible symptoms","Symptoms followed"].includes(e.response))
+).length;
     const lastBM=latestBM();$("bmCount").textContent=lastBM?prettyDate(lastBM.date):"—";
     $("medCount").textContent=list.filter(e=>e.type==="med").length;
     const todaysBottles=entries.filter(e=>e.type==="bottle"&&e.date===anchor&&e.endTime);
