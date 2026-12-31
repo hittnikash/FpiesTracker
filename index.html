@@ -1479,6 +1479,14 @@ function mergeTrackerData(localData, cloudData) {
       // In particular, null means the user finished/cancelled the timer and
       // must not be resurrected from an older cloud snapshot.
       merged[key] = localValue ?? null;
+    } else if (key === 'ellodi-deleted-entry-ids-v1') {
+      // Deletion markers are plain string IDs, not objects with .id fields.
+      // Merge them explicitly so cloud sync cannot discard a deletion and
+      // resurrect the old entry from the other device.
+      merged[key] = [...new Set([
+        ...(Array.isArray(cloudValue) ? cloudValue : []),
+        ...(Array.isArray(localValue) ? localValue : [])
+      ].map(String))];
     } else {
       merged[key] = mergeCloudArray(localValue, cloudValue);
     }
