@@ -1474,7 +1474,10 @@ function mergeTrackerData(localData, cloudData) {
     const localValue = localData?.[key];
     const cloudValue = cloudData?.[key];
     if (key === 'ellodi-active-bottle-v1') {
-      merged[key] = localValue || cloudValue || null;
+      // The active timer is device-local state, not a durable journal entry.
+      // In particular, null means the user finished/cancelled the timer and
+      // must not be resurrected from an older cloud snapshot.
+      merged[key] = localValue ?? null;
     } else {
       merged[key] = mergeCloudArray(localValue, cloudValue);
     }
