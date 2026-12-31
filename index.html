@@ -361,6 +361,218 @@ input:focus,textarea:focus,select:focus{border-color:#8eaaa0;box-shadow:0 0 0 3p
 .risk-column-content{padding:0 13px 13px}
 
 @media(max-width:430px){.top-actions #loginBtn,.top-actions #logoutBtn{display:inline-flex!important;align-items:center;justify-content:center}.account-status{display:none}}
+
+/* Account controls + responsive header repair */
+#loginBtn[hidden],
+#logoutBtn[hidden] {
+  display: none !important;
+  visibility: hidden !important;
+}
+#loginBtn:not([hidden]),
+#logoutBtn:not([hidden]) {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: auto !important;
+  min-width: 76px !important;
+  min-height: 38px;
+  padding: 9px 12px !important;
+  color: #315f55 !important;
+  background: #ffffff !important;
+  border: 1px solid #d5e2d9 !important;
+  border-radius: 10px;
+  font-size: 12px !important;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+#accountStatus {
+  color: #527366 !important;
+  max-width: 190px;
+}
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+.topbar > div:first-child {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+.top-actions {
+  flex: 0 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+@media (max-width: 760px) {
+  .topbar {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .topbar > div:first-child {
+    flex: 0 1 auto;
+    width: 100%;
+    min-width: 0;
+  }
+  .topbar .subhead {
+    max-width: 100%;
+    margin-left: 0;
+    line-height: 1.45;
+  }
+  .top-actions {
+    width: 100%;
+    padding: 0 !important;
+    justify-content: flex-start;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+  #accountStatus {
+    display: inline-block;
+    max-width: min(100%, 220px);
+    color: #527366 !important;
+    font-size: 10px;
+  }
+  .top-actions #exportJsonBtn,
+  .top-actions #importJsonBtn {
+    min-height: 38px;
+  }
+}
+@media (max-width: 430px) {
+  .topbar h1 {
+    font-size: 23px;
+    line-height: 1.2;
+  }
+  .top-actions .button {
+    width: auto !important;
+    min-width: 0 !important;
+  }
+  #loginBtn:not([hidden]),
+  #logoutBtn:not([hidden]) {
+    min-width: 76px !important;
+  }
+}
+
+
+/* Clean header hamburger menu */
+.topbar {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 23px 27px !important;
+}
+.topbar > div:first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.header-menu-wrap {
+  position: relative;
+  flex: 0 0 auto;
+  z-index: 100;
+}
+.menu-toggle {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 1px solid #dce6df;
+  border-radius: 13px;
+  background: #fffefa;
+  color: #315f55;
+  box-shadow: 0 2px 8px rgba(43,65,54,.05);
+}
+.menu-toggle span {
+  display: block;
+  width: 19px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+}
+.menu-toggle:focus-visible,
+.menu-action:focus-visible {
+  outline: 3px solid #b8d2c4;
+  outline-offset: 2px;
+}
+.header-menu[hidden] { display: none !important; }
+.header-menu {
+  position: absolute;
+  top: 52px;
+  right: 0;
+  width: min(260px, calc(100vw - 40px));
+  padding: 10px;
+  border: 1px solid #dce6df;
+  border-radius: 15px;
+  background: #fffefa;
+  box-shadow: 0 12px 32px rgba(37,61,49,.16);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.menu-account-status {
+  padding: 9px 10px 11px;
+  color: #668176;
+  font-size: 11px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.menu-action {
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 11px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #315f55;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 650;
+}
+.menu-action:hover { background: #f0f5f1; }
+.menu-action[hidden] { display: none !important; }
+.menu-action-primary { background: #e7f0eb; }
+.menu-divider { height: 1px; margin: 4px 2px; background: #e8eee9; }
+@media (max-width: 760px) {
+  .topbar {
+    flex-direction: row !important;
+    align-items: flex-start !important;
+    gap: 12px;
+    padding: 18px 18px 15px !important;
+  }
+  .topbar > div:first-child {
+    width: auto !important;
+    flex: 1 1 auto !important;
+  }
+  .topbar .subhead {
+    max-width: 100% !important;
+    margin-left: 0 !important;
+    line-height: 1.45;
+  }
+  .header-menu-wrap { margin-left: auto; }
+}
+@media (max-width: 380px) {
+  .topbar h1 { font-size: 21px !important; }
+  .topbar .subhead { max-width: 250px !important; }
+}
+/* Override legacy header button rules while preserving their JS IDs */
+#loginBtn[hidden], #logoutBtn[hidden], #headerMenu[hidden] {
+  display: none !important;
+}
+
 </style>
   <script src= "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
@@ -373,13 +585,21 @@ input:focus,textarea:focus,select:focus{border-color:#8eaaa0;box-shadow:0 0 0 3p
         <h1>Ellodi's tracker</h1>
         <p class="subhead">Food · bottle feeds · reactions · bowel movements · medications</p>
       </div>
-      <div class="top-actions">
-        <span id="accountStatus" class="account-status" aria-live="polite">Checking account…</span>
-        <button class="button button-quiet" id="loginBtn" type="button" hidden>Log in</button>
-        <button class="button button-quiet" id="logoutBtn" type="button" hidden>Log out</button>
-        <button class="button button-quiet" id="exportJsonBtn" type="button" aria-label="Download a backup of tracker data">Backup</button>
-        <button class="button button-quiet" id="importJsonBtn" type="button" aria-label="Restore tracker data from a backup">Restore</button>
-        <button class="button button-primary" id="addEntryTop" type="button">＋ Add entry</button>
+      <div class="header-menu-wrap">
+        <button class="menu-toggle" id="headerMenuToggle" type="button"
+          aria-label="Open account and app menu" aria-expanded="false" aria-controls="headerMenu">
+          <span></span><span></span><span></span>
+        </button>
+        <div class="header-menu" id="headerMenu" hidden>
+          <div class="menu-account-status" id="accountStatus" aria-live="polite">Checking account…</div>
+          <button class="menu-action" id="loginBtn" type="button" hidden>Log in</button>
+          <button class="menu-action" id="logoutBtn" type="button" hidden>Log out</button>
+          <div class="menu-divider"></div>
+          <button class="menu-action" id="exportJsonBtn" type="button" aria-label="Download a backup of tracker data">↓&nbsp; Backup</button>
+          <button class="menu-action" id="importJsonBtn" type="button" aria-label="Restore tracker data from a backup">↑&nbsp; Restore</button>
+          <div class="menu-divider"></div>
+          <button class="menu-action menu-action-primary" id="addEntryTop" type="button">＋&nbsp; Add entry</button>
+        </div>
       </div>
     </header>
 
@@ -1338,12 +1558,21 @@ async function startFamilyCloudSync(user) {
   if (result.error) throw result.error;
 
   const localData = getLocalTrackerData();
+  let reloadAfterInitialMerge = false;
+
   if (result.data?.data) {
     const merged = mergeTrackerData(localData, result.data.data);
+    const localChanged = JSON.stringify(merged) !== JSON.stringify(localData);
     writeTrackerDataLocally(merged);
+
     const cloudChanged = JSON.stringify(merged) !== JSON.stringify(result.data.data);
     cloudReady = true;
     if (cloudChanged) await saveTrackerToCloud();
+
+    // The app's arrays (entries, foods, plans, schedules) were loaded from
+    // localStorage before this async cloud merge. Reload once so the visible
+    // UI is initialized from the merged local data rather than stale arrays.
+    reloadAfterInitialMerge = localChanged;
   } else {
     const initialData = localData;
     const inserted = await supabaseClient.from("tracker_state").insert({
@@ -1391,6 +1620,13 @@ async function startFamilyCloudSync(user) {
 
   if (!passwordRecoveryMode) screen.remove();
   updateAccountControls(user);
+
+  // One-time reload after first cloud merge; on the next startup the local
+  // snapshot already matches the merged data, so this does not loop.
+  if (reloadAfterInitialMerge) {
+    location.reload();
+    return;
+  }
 }
 
 async function saveTrackerToCloud() {
@@ -1904,5 +2140,39 @@ initializeSupabaseSync();
   <button onclick="document.getElementById('photoViewer').style.display='none'" style="position:absolute;top:20px;right:20px;z-index:100002;background:white;color:#333;border:0;border-radius:50%;width:42px;height:42px;font-size:24px;">×</button>
   <img id="photoViewerImage" style="display:block;width:auto;height:auto;max-width:90vw;max-height:80vh;object-fit:contain;border-radius:8px;position:relative;z-index:100001;">
 </div>
+
+<script>
+(() => {
+  const toggle = document.getElementById("headerMenuToggle");
+  const menu = document.getElementById("headerMenu");
+  if (!toggle || !menu || toggle.dataset.bound === "true") return;
+  toggle.dataset.bound = "true";
+
+  const closeMenu = () => {
+    menu.hidden = true;
+    toggle.setAttribute("aria-expanded", "false");
+  };
+  toggle.addEventListener("click", event => {
+    event.stopPropagation();
+    const opening = menu.hidden;
+    menu.hidden = !opening;
+    toggle.setAttribute("aria-expanded", String(opening));
+  });
+  menu.addEventListener("click", event => {
+    const action = event.target.closest("button");
+    if (action) closeMenu();
+  });
+  document.addEventListener("click", event => {
+    if (!menu.hidden && !menu.contains(event.target) && !toggle.contains(event.target)) closeMenu();
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && !menu.hidden) {
+      closeMenu();
+      toggle.focus();
+    }
+  });
+})();
+</script>
+
 </body>
 </html>
