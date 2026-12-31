@@ -1348,7 +1348,7 @@ function setTab(tab){
   function shiftDate(dir){const d=new Date(anchor+"T12:00:00");if(period==="day")d.setDate(d.getDate()+dir);else if(period==="week")d.setDate(d.getDate()+7*dir);else d.setMonth(d.getMonth()+dir);anchor=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;renderAll();}
   $("prevPeriod").addEventListener("click",()=>shiftDate(-1));$("nextPeriod").addEventListener("click",()=>shiftDate(1));$("todayBtn").addEventListener("click",()=>{anchor=today();renderAll();});
   $("globalSearch").addEventListener("input",renderSearch);
-  document.addEventListener("click",ev=>{const edit=ev.target.closest("[data-edit]");const del=ev.target.closest("[data-delete]");if(edit){const e=entries.find(x=>x.id===edit.dataset.edit);if(e)openForm(e.type,e);}if(del){const e=entries.find(x=>x.id===del.dataset.delete);if(e&&confirm(`Delete this ${typeName(e.type).toLowerCase()} entry? This cannot be undone.`)){entries=entries.filter(x=>x.id!==e.id);save();}}});
+  document.addEventListener("click",ev=>{const edit=ev.target.closest("[data-edit]");const del=ev.target.closest("[data-delete]");if(edit){const e=entries.find(x=>x.id===edit.dataset.edit);if(e)openForm(e.type,e);}if(del){const e=entries.find(x=>x.id===del.dataset.delete);if(e&&confirm(`Delete this ${typeName(e.type).toLowerCase()} entry? This cannot be undone.`)){const deletedIds=JSON.parse(localStorage.getItem("ellodi-deleted-entry-ids-v1")||"[]");if(!deletedIds.includes(String(e.id)))deletedIds.push(String(e.id));localStorage.setItem("ellodi-deleted-entry-ids-v1",JSON.stringify(deletedIds));entries=entries.filter(x=>x.id!==e.id);save();}}});
   $("cancelEntry").addEventListener("click",()=>$("entryDialog").close());document.querySelector(".close-dialog").addEventListener("click",()=>$("entryDialog").close());
 
   function reportEntries(from,to,q=""){return entries.filter(e=>inRange(e,from,to)&&(!q||allSearchText(e).includes(q.toLowerCase()))).sort((a,b)=>(a.date+" "+a.time).localeCompare(b.date+" "+b.time));}
@@ -1391,7 +1391,8 @@ const CLOUD_KEYS = [
   "ellodi-food-library-v1",
   "ellodi-weekly-plans-v1",
   "ellodi-medication-schedules-v1",
-  "ellodi-active-bottle-v1"
+  "ellodi-active-bottle-v1",
+  "ellodi-deleted-entry-ids-v1"
 ];
 
 let cloudFamilyId = null;
@@ -1482,6 +1483,11 @@ function mergeTrackerData(localData, cloudData) {
       merged[key] = mergeCloudArray(localValue, cloudValue);
     }
   }
+  // Deletions need durable tombstones; otherwise the union merge above would
+  // re-add a deleted journal entry from the other device/cloud snapshot.
+  const deletedIds = new Set((merged["ellodi-deleted-entry-ids-v1"] || []).map(String));
+  merged["ellodi-care-tracker-v1"] = (merged["ellodi-care-tracker-v1"] || [])
+    .filter(entry => !deletedIds.has(String(entry.id)));
   return merged;
 }
 
