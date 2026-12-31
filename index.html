@@ -1204,6 +1204,48 @@ function showCloudScreen(message, showForm = false) {
   return screen;
 }
 
+function mergeCloudArray(localItems, cloudItems) {
+  const merged = new Map();
+  const identity = item => item && (item.id || item.episode_id || item.scheduleKey ||
+    [item.type, item.date, item.time, item.name, item.foodId].filter(Boolean).join('|'));
+  (Array.isArray(cloudItems) ? cloudItems : []).forEach(item => {
+    const key = identity(item);
+    if (key) merged.set(String(key), item);
+  });
+  // Local wins only for a matching record; records unique to either device are retained.
+  (Array.isArray(localItems) ? localItems : []).forEach(item => {
+    const key = identity(item);
+    if (key) merged.set(String(key), item);
+  });
+  return [...merged.values()];
+}
+
+function mergeTrackerData(localData, cloudData) {
+  const merged = {};
+  for (const key of CLOUD_KEYS) {
+    const localValue = localData?.[key];
+    const cloudValue = cloudData?.[key];
+    if (key === 'ellodi-active-bottle-v1') {
+      merged[key] = localValue || cloudValue || null;
+    } else {
+      merged[key] = mergeCloudArray(localValue, cloudValue);
+    }
+  }
+  return merged;
+}
+
+function writeTrackerDataLocally(data) {
+  CLOUD_KEYS.forEach(key => {
+    const value = JSON.stringify(data[key] ?? (key === 'ellodi-active-bottle-v1' ? null : []));
+    if (localStorage.getItem(key) !== value) originalStorageSetItem.call(localStorage, key, value);
+  });
+}
+
+let applyingCloudUpdate = false;
+let familyRealtimeChannel = null;
+let cloudSaveInProgress = false;
+let cloudSaveAgain = false;
+
 async function startFamilyCloudSync(user) {
   if (passwordRecoveryMode) return;
   const screen = showCloudScreen("Connecting to your family tracker...");
@@ -1219,71 +1261,98 @@ async function startFamilyCloudSync(user) {
   }
 
   cloudFamilyId = membership.data.family_id;
-
   const result = await supabaseClient
     .from("tracker_state")
     .select("family_id,data")
     .eq("family_id", cloudFamilyId)
     .maybeSingle();
-
   if (result.error) throw result.error;
 
-  if (result.data && result.data.data) {
-    let changed = false;
-    const cloudData = result.data.data;
-
-    CLOUD_KEYS.forEach(key => {
-      if (Object.prototype.hasOwnProperty.call(cloudData, key)) {
-        const value = JSON.stringify(cloudData[key]);
-        if (localStorage.getItem(key) !== value) {
-          localStorage.setItem(key, value);
-          changed = true;
-        }
-      }
-    });
-
-    if (changed) {
-      location.reload();
-      return;
-    }
+  const localData = getLocalTrackerData();
+  if (result.data?.data) {
+    const merged = mergeTrackerData(localData, result.data.data);
+    writeTrackerDataLocally(merged);
+    const cloudChanged = JSON.stringify(merged) !== JSON.stringify(result.data.data);
+    cloudReady = true;
+    if (cloudChanged) await saveTrackerToCloud();
   } else {
-    const initialData = getLocalTrackerData();
-
-    const inserted = await supabaseClient
-      .from("tracker_state")
-      .insert({
-        family_id: cloudFamilyId,
-        data: initialData,
-        updated_at: new Date().toISOString()
-      });
-
-    if (inserted.error) throw inserted.error;
+    const initialData = localData;
+    const inserted = await supabaseClient.from("tracker_state").insert({
+      family_id: cloudFamilyId,
+      data: initialData,
+      updated_at: new Date().toISOString()
+    });
+    if (inserted.error) {
+      // Another family device may have created the row at the same time.
+      if (inserted.error.code !== "23505") throw inserted.error;
+      const retry = await supabaseClient.from("tracker_state").select("data")
+        .eq("family_id", cloudFamilyId).single();
+      if (retry.error) throw retry.error;
+      const merged = mergeTrackerData(getLocalTrackerData(), retry.data.data);
+      writeTrackerDataLocally(merged);
+      cloudReady = true;
+      await saveTrackerToCloud();
+    } else {
+      cloudReady = true;
+    }
   }
 
-  cloudReady = true;
-  if (!passwordRecoveryMode) {
-  screen.remove();
-  }
+  if (familyRealtimeChannel) await supabaseClient.removeChannel(familyRealtimeChannel);
+  familyRealtimeChannel = supabaseClient
+    .channel("family-tracker-" + cloudFamilyId)
+    .on("postgres_changes", {
+      event: "*", schema: "public", table: "tracker_state",
+      filter: "family_id=eq." + cloudFamilyId
+    }, async payload => {
+      if (!cloudReady || applyingCloudUpdate || !payload.new?.data) return;
+      const local = getLocalTrackerData();
+      const merged = mergeTrackerData(local, payload.new.data);
+      const localBefore = JSON.stringify(local);
+      const mergedText = JSON.stringify(merged);
+      const cloudText = JSON.stringify(payload.new.data);
+      if (mergedText !== localBefore) {
+        applyingCloudUpdate = true;
+        writeTrackerDataLocally(merged);
+        applyingCloudUpdate = false;
+        location.reload();
+      }
+      if (mergedText !== cloudText) queueCloudSave();
+    })
+    .subscribe(status => console.log("Family tracker realtime:", status));
+
+  if (!passwordRecoveryMode) screen.remove();
 }
 
 async function saveTrackerToCloud() {
   if (!cloudReady || !cloudFamilyId) return;
-
-  const result = await supabaseClient
-    .from("tracker_state")
-    .update({
-      data: getLocalTrackerData(),
+  if (cloudSaveInProgress) { cloudSaveAgain = true; return; }
+  cloudSaveInProgress = true;
+  try {
+    // Always merge with the latest cloud snapshot before writing. This prevents
+    // one device from replacing records that were added by the other device.
+    const latest = await supabaseClient.from("tracker_state").select("data")
+      .eq("family_id", cloudFamilyId).single();
+    if (latest.error) throw latest.error;
+    const merged = mergeTrackerData(getLocalTrackerData(), latest.data.data);
+    const result = await supabaseClient.from("tracker_state").update({
+      data: merged,
       updated_at: new Date().toISOString()
-    })
-    .eq("family_id", cloudFamilyId);
-
-  if (result.error) {
-    console.error("Tracker cloud save failed:", result.error);
+    }).eq("family_id", cloudFamilyId);
+    if (result.error) throw result.error;
+    writeTrackerDataLocally(merged);
+  } catch (error) {
+    console.error("Tracker cloud save failed:", error);
+  } finally {
+    cloudSaveInProgress = false;
+    if (cloudSaveAgain) {
+      cloudSaveAgain = false;
+      queueCloudSave();
+    }
   }
 }
 
 function queueCloudSave() {
-  if (!cloudReady) return;
+  if (!cloudReady || applyingCloudUpdate) return;
   clearTimeout(cloudSaveTimer);
   cloudSaveTimer = setTimeout(saveTrackerToCloud, 800);
 }
@@ -1293,7 +1362,7 @@ const originalStorageSetItem = Storage.prototype.setItem;
 
 Storage.prototype.setItem = function(key, value) {
   originalStorageSetItem.call(this, key, value);
-  if (this === localStorage && CLOUD_KEYS.includes(key)) {
+  if (this === localStorage && CLOUD_KEYS.includes(key) && !applyingCloudUpdate) {
     queueCloudSave();
   }
 };
@@ -1583,10 +1652,6 @@ if (episodeResult.error || mediaResult.error) {
 const episodeRecords = episodeResult.data || [];
 const mediaRecords = mediaResult.data || [];
 
-  if (result.error) {
-    list.textContent = "Could not load episodes: " + result.error.message;
-    return;
-  }
   list.innerHTML = "";
 
 const episodeMap = new Map();
