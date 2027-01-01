@@ -1478,6 +1478,10 @@ function mergeCloudArray(localItems, cloudItems) {
       (source?._syncConflictVariants || []).forEach(add);
       add(source);
     });
+    // Keep conflict variants in a deterministic order on every device.
+    // Without this, two phones holding the same variants in different orders
+    // can repeatedly rewrite tracker_state and trigger each other's Realtime saves.
+    variants.sort((a, b) => syncJson(a).localeCompare(syncJson(b)));
     const result = { ...winner };
     if (variants.length > 1) result._syncConflictVariants = variants;
     else delete result._syncConflictVariants;
