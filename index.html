@@ -1570,6 +1570,11 @@ let familyRealtimeChannel = null;
 let cloudSaveInProgress = false;
 let cloudSaveAgain = false;
 let familySyncStarting = false;
+// Visible diagnostics: authentication, Realtime subscription, and cloud writes
+// are separate states and must not be represented by one "Signed in" label.
+let syncConnectionState = "not-connected";
+let syncSaveState = "not-saved-yet";
+let syncLastError = "";
 
 function updateAccountControls(user) {
   const status = document.getElementById("accountStatus");
@@ -1579,9 +1584,19 @@ function updateAccountControls(user) {
     const data = getLocalTrackerData();
     const conflictCount = CLOUD_KEYS.filter(key => Array.isArray(data[key]))
       .reduce((sum, key) => sum + data[key].filter(item => item && item._syncConflictVariants?.length > 1).length, 0);
+    const connectionLabel = ({
+      "not-connected": "Sync not connected",
+      connecting: "Connecting to live sync…",
+      connected: "Live sync connected",
+      error: "Live sync problem"
+    })[syncConnectionState] || "Sync status unknown";
+    const saveLabel = syncSaveState === "saved" ? " · Cloud saved" :
+      syncSaveState === "saving" ? " · Saving to cloud…" :
+      syncSaveState === "error" ? " · Cloud save failed" : "";
     status.textContent = user?.email
-      ? `Signed in: ${user.email}${conflictCount ? ` · ${conflictCount} record${conflictCount === 1 ? "" : "s"} need review` : ""}`
+      ? `Signed in: ${user.email} · ${connectionLabel}${saveLabel}${conflictCount ? ` · ${conflictCount} records need review` : ""}`
       : "Not signed in";
+    status.title = syncLastError || "Account and sync connection status";
   }
   if (loginButton) loginButton.hidden = !!user;
   if (logoutButton) logoutButton.hidden = !user;
@@ -1644,6 +1659,10 @@ document.getElementById("loginBtn")?.addEventListener("click", () => {
 async function startFamilyCloudSync(user) {
   if (passwordRecoveryMode || familySyncStarting) return;
   familySyncStarting = true;
+  syncConnectionState = "connecting";
+  syncSaveState = "not-saved-yet";
+  syncLastError = "";
+  updateAccountControls(user);
   const screen = showCloudScreen("Connecting to your family tracker...");
 
   const membership = await supabaseClient
@@ -1723,7 +1742,19 @@ async function startFamilyCloudSync(user) {
       if (mergedText !== cloudText) await saveTrackerToCloud();
       if (mergedText !== localBefore) location.reload();
     })
-    .subscribe(status => console.log("Family tracker realtime:", status));
+    .subscribe(status => {
+      console.log("Family tracker realtime:", status);
+      if (status === "SUBSCRIBED") {
+        syncConnectionState = "connected";
+        syncLastError = "";
+      } else if (["CHANNEL_ERROR", "TIMED_OUT", "CLOSED"].includes(status)) {
+        syncConnectionState = "error";
+        syncLastError = `Realtime subscription status: ${status}. The account is signed in, but live updates may not arrive.`;
+      } else {
+        syncConnectionState = "connecting";
+      }
+      updateAccountControls(user);
+    });
 
   if (!passwordRecoveryMode) screen.remove();
   updateAccountControls(user);
@@ -1741,6 +1772,9 @@ async function saveTrackerToCloud() {
   if (!cloudReady || !cloudFamilyId) return;
   if (cloudSaveInProgress) { cloudSaveAgain = true; return; }
   cloudSaveInProgress = true;
+  syncSaveState = "saving";
+  const savingStatus = document.getElementById("accountStatus");
+  if (savingStatus) savingStatus.textContent = "Saving changes to the family cloud…";
   try {
     // Optimistic concurrency: only write if the cloud row is still the exact
     // revision we just read. If another phone saves first, re-read and merge.
@@ -1756,6 +1790,9 @@ async function saveTrackerToCloud() {
       if (mergedText === cloudText) {
         const localChanged = mergedText !== JSON.stringify(localSnapshot);
         writeTrackerDataLocally(merged);
+        syncSaveState = "saved";
+        syncLastError = "";
+        updateAccountControls((await supabaseClient.auth.getUser()).data?.user || null);
         if (localChanged) location.reload();
         return;
       }
@@ -1773,6 +1810,9 @@ async function saveTrackerToCloud() {
       if (saved.data) {
         const localChanged = mergedText !== JSON.stringify(localSnapshot);
         writeTrackerDataLocally(merged);
+        syncSaveState = "saved";
+        syncLastError = "";
+        updateAccountControls((await supabaseClient.auth.getUser()).data?.user || null);
         if (localChanged) location.reload();
         return;
       }
@@ -1781,10 +1821,17 @@ async function saveTrackerToCloud() {
     throw new Error("The tracker is receiving changes from both devices. Save was paused after repeated conflicts; please leave the app open and try again.");
   } catch (error) {
     console.error("Tracker cloud save failed:", error);
+    syncSaveState = "error";
+    syncLastError = error?.message || String(error);
     const status = document.getElementById("accountStatus");
-    if (status) status.textContent = "Sync problem — changes are still saved on this device";
+    if (status) {
+      status.textContent = "Cloud save failed — this change is only on this device";
+      status.title = syncLastError;
+    }
   } finally {
     cloudSaveInProgress = false;
+    const session = await supabaseClient.auth.getSession();
+    updateAccountControls(session.data?.session?.user || null);
     if (cloudSaveAgain) {
       cloudSaveAgain = false;
       queueCloudSave();
