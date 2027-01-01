@@ -1376,10 +1376,10 @@ function setTab(tab){
   $("reportFrom").value= new Date(Date.now()-6*86400000).toISOString().slice(0,10);$("reportTo").value=today();
   $("exportCsv").addEventListener("click",()=>{const from=$("reportFrom").value,to=$("reportTo").value;if(!from||!to||from>to){alert("Please choose a valid date range.");return;}const list=reportEntries(from,to,$("reportSearch").value.trim());const keys=["date","time","type","name","kind","amount","amountOffered","amountConsumed","milkType","endDate","endTime","response","ingredients","symptoms","trigger","onset","severity","duration","sequence","interval","recovery","color","consistency","mucus","blood","discomfort","medName","dose","route","reason","notes"];const csv=[keys.join(","),...list.map(e=>keys.map(k=>`"${String(e[k]??"").replace(/"/g,'""')}"`).join(","))].join("\r\n");download(new Blob([csv],{type:"text/csv;charset=utf-8"}),`ellodi-journal-${from}-to-${to}.csv`);});
   function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);}
-  $("exportJsonBtn").addEventListener("click",()=>download(new Blob([JSON.stringify({app:"Ellodi Care Tracker",version:3,exportedAt:new Date().toISOString(),entries,foods,plannedTrials,medicationSchedules,bmThresholdHours,activeBottle},null,2)],{type:"application/json"}),`ellodi-tracker-backup-${today()}.json`));
+  $("exportJsonBtn").addEventListener("click",()=>download(new Blob([JSON.stringify({app:"Ellodi Care Tracker",version:4,exportedAt:new Date().toISOString(),entries,foods,plannedTrials,medicationSchedules,bmThresholdHours,activeBottle,deletedRecordIds:JSON.parse(localStorage.getItem("ellodi-deleted-records-v1")||"[]"),deletedEntryIds:JSON.parse(localStorage.getItem("ellodi-deleted-entry-ids-v1")||"[]")},null,2)],{type:"application/json"}),`ellodi-tracker-backup-${today()}.json`));
   $("exportJsonBtn").addEventListener("contextmenu",ev=>ev.preventDefault());
   $("importJsonBtn").addEventListener("click",()=>$("importFile").click());
-  $("importFile").addEventListener("change",async ev=>{const file=ev.target.files[0];if(!file)return;try{const data=JSON.parse(await file.text());if(!Array.isArray(data.entries))throw new Error();if(confirm(`Restore ${data.entries.length} journal entries and ${(data.foods||[]).length} foods? This replaces the current data in this browser.`)){entries=data.entries;foods=Array.isArray(data.foods)?data.foods:[];plannedTrials=Array.isArray(data.plannedTrials)?data.plannedTrials:[];medicationSchedules=Array.isArray(data.medicationSchedules)?data.medicationSchedules:[];activeBottle=data.activeBottle||null;if(activeBottle)localStorage.setItem("ellodi-active-bottle-v1",JSON.stringify(activeBottle));else localStorage.removeItem("ellodi-active-bottle-v1");bmThresholdHours=Number(data.bmThresholdHours)||48;localStorage.setItem("ellodi-medication-schedules-v1",JSON.stringify(medicationSchedules));localStorage.setItem("ellodi-bm-threshold-hours",String(bmThresholdHours));localStorage.setItem("ellodi-food-library-v1",JSON.stringify(foods));localStorage.setItem("ellodi-weekly-plans-v1",JSON.stringify(plannedTrials));save();alert("Backup restored.");}}catch{alert("That file doesn't look like a valid tracker backup.");}ev.target.value="";});
+  $("importFile").addEventListener("change",async ev=>{const file=ev.target.files[0];if(!file)return;try{const data=JSON.parse(await file.text());if(!Array.isArray(data.entries))throw new Error();if(confirm(`Restore ${data.entries.length} journal entries and ${(data.foods||[]).length} foods? This replaces the current data in this browser.`)){entries=data.entries;foods=Array.isArray(data.foods)?data.foods:[];plannedTrials=Array.isArray(data.plannedTrials)?data.plannedTrials:[];medicationSchedules=Array.isArray(data.medicationSchedules)?data.medicationSchedules:[];if(Array.isArray(data.deletedRecordIds))localStorage.setItem("ellodi-deleted-records-v1",JSON.stringify(data.deletedRecordIds));if(Array.isArray(data.deletedEntryIds))localStorage.setItem("ellodi-deleted-entry-ids-v1",JSON.stringify(data.deletedEntryIds));activeBottle=data.activeBottle||null;if(activeBottle)localStorage.setItem("ellodi-active-bottle-v1",JSON.stringify(activeBottle));else localStorage.removeItem("ellodi-active-bottle-v1");bmThresholdHours=Number(data.bmThresholdHours)||48;localStorage.setItem("ellodi-medication-schedules-v1",JSON.stringify(medicationSchedules));localStorage.setItem("ellodi-bm-threshold-hours",String(bmThresholdHours));localStorage.setItem("ellodi-food-library-v1",JSON.stringify(foods));localStorage.setItem("ellodi-weekly-plans-v1",JSON.stringify(plannedTrials));save();alert("Backup restored.");}}catch{alert("That file doesn't look like a valid tracker backup.");}ev.target.value="";});
  
   
 // ==========================================
@@ -1392,7 +1392,8 @@ const CLOUD_KEYS = [
   "ellodi-weekly-plans-v1",
   "ellodi-medication-schedules-v1",
   "ellodi-active-bottle-v1",
-  "ellodi-deleted-entry-ids-v1"
+  "ellodi-deleted-entry-ids-v1",
+  "ellodi-deleted-records-v1"
 ];
 
 let cloudFamilyId = null;
@@ -1453,18 +1454,76 @@ function showCloudScreen(message, showForm = false) {
   return screen;
 }
 
+function syncIdentity(item) {
+  if (!item || typeof item !== "object") return null;
+  return item.id || item.episode_id || item.scheduleKey ||
+    [item.type, item.date, item.time, item.name, item.foodId].filter(Boolean).join("|") || null;
+}
+
+function syncComparable(item) {
+  if (!item || typeof item !== "object") return item;
+  const copy = { ...item };
+  delete copy._syncUpdatedAt;
+  delete copy._syncConflictVariants;
+  return copy;
+}
+
+function syncJson(item) {
+  return JSON.stringify(syncComparable(item));
+}
+
 function mergeCloudArray(localItems, cloudItems) {
   const merged = new Map();
-  const identity = item => item && (item.id || item.episode_id || item.scheduleKey ||
-    [item.type, item.date, item.time, item.name, item.foodId].filter(Boolean).join('|'));
+  const addConflictVariants = (winner, ...sources) => {
+    const variants = [];
+    const add = value => {
+      if (!value || typeof value !== "object") return;
+      const clean = { ...value };
+      delete clean._syncConflictVariants;
+      const signature = syncJson(clean);
+      if (!variants.some(v => syncJson(v) === signature)) variants.push(clean);
+    };
+    sources.forEach(source => {
+      (source?._syncConflictVariants || []).forEach(add);
+      add(source);
+    });
+    const result = { ...winner };
+    if (variants.length > 1) result._syncConflictVariants = variants;
+    else delete result._syncConflictVariants;
+    return result;
+  };
+
   (Array.isArray(cloudItems) ? cloudItems : []).forEach(item => {
-    const key = identity(item);
+    const key = syncIdentity(item);
     if (key) merged.set(String(key), item);
   });
-  // Local wins only for a matching record; records unique to either device are retained.
-  (Array.isArray(localItems) ? localItems : []).forEach(item => {
-    const key = identity(item);
-    if (key) merged.set(String(key), item);
+
+  (Array.isArray(localItems) ? localItems : []).forEach(localItem => {
+    const key = syncIdentity(localItem);
+    if (!key) return;
+    const mapKey = String(key);
+    const cloudItem = merged.get(mapKey);
+    if (!cloudItem) {
+      merged.set(mapKey, localItem);
+      return;
+    }
+
+    const localStamp = Date.parse(localItem._syncUpdatedAt || "") || 0;
+    const cloudStamp = Date.parse(cloudItem._syncUpdatedAt || "") || 0;
+    if (syncJson(localItem) === syncJson(cloudItem)) {
+      const winner = localStamp >= cloudStamp ? localItem : cloudItem;
+      merged.set(mapKey, addConflictVariants(winner, localItem, cloudItem));
+    } else if (localStamp && cloudStamp && localStamp !== cloudStamp) {
+      merged.set(mapKey, localStamp > cloudStamp ? localItem : cloudItem);
+    } else if (localStamp && !cloudStamp) {
+      merged.set(mapKey, localItem);
+    } else if (cloudStamp && !localStamp) {
+      merged.set(mapKey, cloudItem);
+    } else {
+      // Legacy records have no trustworthy edit time. Keep the cloud copy
+      // visible, but retain BOTH versions so an old conflict is not erased.
+      merged.set(mapKey, addConflictVariants(cloudItem, cloudItem, localItem));
+    }
   });
   return [...merged.values()];
 }
@@ -1474,28 +1533,37 @@ function mergeTrackerData(localData, cloudData) {
   for (const key of CLOUD_KEYS) {
     const localValue = localData?.[key];
     const cloudValue = cloudData?.[key];
-    if (key === 'ellodi-active-bottle-v1') {
-      // The active timer is device-local state, not a durable journal entry.
-      // In particular, null means the user finished/cancelled the timer and
-      // must not be resurrected from an older cloud snapshot.
+    if (key === "ellodi-active-bottle-v1") {
+      // The running timer is device-local; completed bottles are shared entries.
       merged[key] = localValue ?? null;
-    } else if (key === 'ellodi-deleted-entry-ids-v1') {
-      // Deletion markers are plain string IDs, not objects with .id fields.
-      // Merge them explicitly so cloud sync cannot discard a deletion and
-      // resurrect the old entry from the other device.
-      merged[key] = [...new Set([
+    } else if (key === "ellodi-deleted-entry-ids-v1" || key === "ellodi-deleted-records-v1") {
+      const all = [
         ...(Array.isArray(cloudValue) ? cloudValue : []),
         ...(Array.isArray(localValue) ? localValue : [])
-      ].map(String))];
+      ];
+      const seen = new Set();
+      merged[key] = all.filter(item => {
+        const signature = typeof item === "object" ? `${item.collectionKey}|${item.id}|${item.deletedAt}` : String(item);
+        if (seen.has(signature)) return false;
+        seen.add(signature);
+        return true;
+      });
     } else {
       merged[key] = mergeCloudArray(localValue, cloudValue);
     }
   }
-  // Deletions need durable tombstones; otherwise the union merge above would
-  // re-add a deleted journal entry from the other device/cloud snapshot.
-  const deletedIds = new Set((merged["ellodi-deleted-entry-ids-v1"] || []).map(String));
-  merged["ellodi-care-tracker-v1"] = (merged["ellodi-care-tracker-v1"] || [])
-    .filter(entry => !deletedIds.has(String(entry.id)));
+
+  const deletedEntries = new Set((merged["ellodi-deleted-entry-ids-v1"] || []).map(String));
+  const deletedRecords = merged["ellodi-deleted-records-v1"] || [];
+  for (const key of CLOUD_KEYS) {
+    if (!Array.isArray(merged[key]) || key === "ellodi-deleted-entry-ids-v1" || key === "ellodi-deleted-records-v1") continue;
+    merged[key] = merged[key].filter(item => {
+      const id = syncIdentity(item);
+      if (!id) return true;
+      if (key === "ellodi-care-tracker-v1" && deletedEntries.has(String(item.id))) return false;
+      return !deletedRecords.some(t => t.collectionKey === key && String(t.id) === String(id));
+    });
+  }
   return merged;
 }
 
@@ -1510,12 +1578,20 @@ let applyingCloudUpdate = false;
 let familyRealtimeChannel = null;
 let cloudSaveInProgress = false;
 let cloudSaveAgain = false;
+let familySyncStarting = false;
 
 function updateAccountControls(user) {
   const status = document.getElementById("accountStatus");
   const loginButton = document.getElementById("loginBtn");
   const logoutButton = document.getElementById("logoutBtn");
-  if (status) status.textContent = user?.email ? `Signed in: ${user.email}` : "Not signed in";
+  if (status) {
+    const data = getLocalTrackerData();
+    const conflictCount = CLOUD_KEYS.filter(key => Array.isArray(data[key]))
+      .reduce((sum, key) => sum + data[key].filter(item => item && item._syncConflictVariants?.length > 1).length, 0);
+    status.textContent = user?.email
+      ? `Signed in: ${user.email}${conflictCount ? ` · ${conflictCount} record${conflictCount === 1 ? "" : "s"} need review` : ""}`
+      : "Not signed in";
+  }
   if (loginButton) loginButton.hidden = !!user;
   if (logoutButton) logoutButton.hidden = !user;
 }
@@ -1535,7 +1611,9 @@ function attachLoginForm() {
     try {
       await startFamilyCloudSync(login.data.user);
     } catch (error) {
+      familySyncStarting = false;
       status.textContent = error.message || String(error);
+      updateAccountControls(login.data.user);
     }
   });
 }
@@ -1573,7 +1651,8 @@ document.getElementById("loginBtn")?.addEventListener("click", () => {
 });
 
 async function startFamilyCloudSync(user) {
-  if (passwordRecoveryMode) return;
+  if (passwordRecoveryMode || familySyncStarting) return;
+  familySyncStarting = true;
   const screen = showCloudScreen("Connecting to your family tracker...");
 
   const membership = await supabaseClient
@@ -1647,16 +1726,17 @@ async function startFamilyCloudSync(user) {
       const cloudText = JSON.stringify(payload.new.data);
       if (mergedText !== localBefore) {
         applyingCloudUpdate = true;
-        writeTrackerDataLocally(merged);
-        applyingCloudUpdate = false;
-        location.reload();
+        try { writeTrackerDataLocally(merged); }
+        finally { applyingCloudUpdate = false; }
       }
-      if (mergedText !== cloudText) queueCloudSave();
+      if (mergedText !== cloudText) await saveTrackerToCloud();
+      if (mergedText !== localBefore) location.reload();
     })
     .subscribe(status => console.log("Family tracker realtime:", status));
 
   if (!passwordRecoveryMode) screen.remove();
   updateAccountControls(user);
+  familySyncStarting = false;
 
   // One-time reload after first cloud merge; on the next startup the local
   // snapshot already matches the merged data, so this does not loop.
@@ -1671,20 +1751,47 @@ async function saveTrackerToCloud() {
   if (cloudSaveInProgress) { cloudSaveAgain = true; return; }
   cloudSaveInProgress = true;
   try {
-    // Always merge with the latest cloud snapshot before writing. This prevents
-    // one device from replacing records that were added by the other device.
-    const latest = await supabaseClient.from("tracker_state").select("data")
-      .eq("family_id", cloudFamilyId).single();
-    if (latest.error) throw latest.error;
-    const merged = mergeTrackerData(getLocalTrackerData(), latest.data.data);
-    const result = await supabaseClient.from("tracker_state").update({
-      data: merged,
-      updated_at: new Date().toISOString()
-    }).eq("family_id", cloudFamilyId);
-    if (result.error) throw result.error;
-    writeTrackerDataLocally(merged);
+    // Optimistic concurrency: only write if the cloud row is still the exact
+    // revision we just read. If another phone saves first, re-read and merge.
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const latest = await supabaseClient.from("tracker_state")
+        .select("data,updated_at").eq("family_id", cloudFamilyId).single();
+      if (latest.error) throw latest.error;
+
+      const localSnapshot = getLocalTrackerData();
+      const merged = mergeTrackerData(localSnapshot, latest.data.data);
+      const mergedText = JSON.stringify(merged);
+      const cloudText = JSON.stringify(latest.data.data || {});
+      if (mergedText === cloudText) {
+        const localChanged = mergedText !== JSON.stringify(localSnapshot);
+        writeTrackerDataLocally(merged);
+        if (localChanged) location.reload();
+        return;
+      }
+
+      let update;
+      const nextUpdatedAt = new Date(Math.max(Date.now(), (Date.parse(latest.data.updated_at || "") || 0) + 1) + attempt).toISOString();
+      update = supabaseClient.from("tracker_state").update({
+        data: merged,
+        updated_at: nextUpdatedAt
+      }).eq("family_id", cloudFamilyId);
+      if (latest.data.updated_at) update = update.eq("updated_at", latest.data.updated_at);
+      else update = update.is("updated_at", null);
+      const saved = await update.select("updated_at").maybeSingle();
+      if (saved.error) throw saved.error;
+      if (saved.data) {
+        const localChanged = mergedText !== JSON.stringify(localSnapshot);
+        writeTrackerDataLocally(merged);
+        if (localChanged) location.reload();
+        return;
+      }
+      await new Promise(resolve => setTimeout(resolve, Math.min(100 * (attempt + 1), 700)));
+    }
+    throw new Error("The tracker is receiving changes from both devices. Save was paused after repeated conflicts; please leave the app open and try again.");
   } catch (error) {
     console.error("Tracker cloud save failed:", error);
+    const status = document.getElementById("accountStatus");
+    if (status) status.textContent = "Sync problem — changes are still saved on this device";
   } finally {
     cloudSaveInProgress = false;
     if (cloudSaveAgain) {
@@ -1700,14 +1807,67 @@ function queueCloudSave() {
   cloudSaveTimer = setTimeout(saveTrackerToCloud, 800);
 }
 
-// Keep local storage working, and sync changes to Supabase.
+// Keep local storage working, stamp only records that actually changed, and
+// create shared tombstones when a record is deleted on either device.
 const originalStorageSetItem = Storage.prototype.setItem;
+const originalStorageGetItem = Storage.prototype.getItem;
+let recordingLocalChanges = false;
+
+function stampLocalArrayChanges(key, nextValue) {
+  if (!Array.isArray(nextValue) || key === "ellodi-deleted-entry-ids-v1" || key === "ellodi-deleted-records-v1") return nextValue;
+  let previous = [];
+  try { previous = JSON.parse(originalStorageGetItem.call(localStorage, key) || "[]"); } catch {}
+  if (!Array.isArray(previous)) previous = [];
+
+  const previousById = new Map(previous.map(item => [String(syncIdentity(item)), item]));
+  const nextIds = new Set(nextValue.map(item => String(syncIdentity(item))));
+  const now = new Date().toISOString();
+  const stamped = nextValue.map(item => {
+    const id = syncIdentity(item);
+    if (!id) return item;
+    const old = previousById.get(String(id));
+    if (!old || syncJson(old) !== syncJson(item)) {
+      const changed = { ...item, _syncUpdatedAt: now };
+      delete changed._syncConflictVariants;
+      return changed;
+    }
+    return item;
+  });
+
+  const removed = previous.filter(item => {
+    const id = syncIdentity(item);
+    return id && !nextIds.has(String(id));
+  });
+  if (removed.length) {
+    let tombstones = [];
+    try { tombstones = JSON.parse(originalStorageGetItem.call(localStorage, "ellodi-deleted-records-v1") || "[]"); } catch {}
+    if (!Array.isArray(tombstones)) tombstones = [];
+    const known = new Set(tombstones.map(t => `${t.collectionKey}|${t.id}`));
+    removed.forEach(item => {
+      const id = syncIdentity(item);
+      const signature = `${key}|${id}`;
+      if (!known.has(signature)) tombstones.push({ collectionKey: key, id: String(id), deletedAt: now });
+    });
+    originalStorageSetItem.call(localStorage, "ellodi-deleted-records-v1", JSON.stringify(tombstones));
+  }
+  return stamped;
+}
 
 Storage.prototype.setItem = function(key, value) {
-  originalStorageSetItem.call(this, key, value);
-  if (this === localStorage && CLOUD_KEYS.includes(key) && !applyingCloudUpdate) {
-    queueCloudSave();
+  if (this === localStorage && CLOUD_KEYS.includes(key) && !recordingLocalChanges) {
+    recordingLocalChanges = true;
+    try {
+      if (key !== "ellodi-active-bottle-v1") {
+        let parsed;
+        try { parsed = JSON.parse(value); } catch {}
+        if (Array.isArray(parsed)) value = JSON.stringify(stampLocalArrayChanges(key, parsed));
+      }
+    } finally {
+      recordingLocalChanges = false;
+    }
   }
+  originalStorageSetItem.call(this, key, value);
+  if (this === localStorage && CLOUD_KEYS.includes(key) && !applyingCloudUpdate) queueCloudSave();
 };
 
 async function initializeSupabaseSync() {
@@ -1715,7 +1875,10 @@ async function initializeSupabaseSync() {
   showCloudScreen("Checking your sign-in...")
 
   try {
-    const sessionResult = await supabaseClient.auth.getSession();
+    const sessionResult = await Promise.race([
+      supabaseClient.auth.getSession(),
+      new Promise((_, reject) => setTimeout(() => reject(new Error("Account check timed out. Check your connection and tap Log in to retry.")), 12000))
+    ]);
     if (sessionResult.error) throw sessionResult.error;
 
     let session = sessionResult.data.session;
@@ -1737,8 +1900,23 @@ async function initializeSupabaseSync() {
     await startFamilyCloudSync(session.user);
 
   } catch (error) {
-    const screen = showCloudScreen("Connection problem: " + error.message);
+    familySyncStarting = false;
+    const screen = showCloudScreen("Connection problem: " + (error.message || String(error)));
     console.error("Supabase initialization failed:", error);
+    try {
+      const fallback = await Promise.race([
+        supabaseClient.auth.getSession(),
+        new Promise((_, reject) => setTimeout(() => reject(new Error("Account check timed out")), 5000))
+      ]);
+      updateAccountControls(fallback.data?.session?.user || null);
+    } catch {
+      const status = document.getElementById("accountStatus");
+      if (status) status.textContent = "Connection problem — tap Log in to retry";
+      const loginButton = document.getElementById("loginBtn");
+      const logoutButton = document.getElementById("logoutBtn");
+      if (loginButton) loginButton.hidden = false;
+      if (logoutButton) logoutButton.hidden = true;
+    }
   }
 }
 
@@ -1747,6 +1925,17 @@ let passwordRecoveryMode = recoveryParams.get("type") === "recovery";
 
 supabaseClient.auth.onAuthStateChange((event, session) => {
   console.log("AUTH EVENT:", event);
+  if (["INITIAL_SESSION", "SIGNED_IN", "TOKEN_REFRESHED"].includes(event) && session?.user) {
+    updateAccountControls(session.user);
+    if (!cloudReady && !familySyncStarting && !passwordRecoveryMode) {
+      setTimeout(() => startFamilyCloudSync(session.user).catch(error => {
+        familySyncStarting = false;
+        console.error("Family sync start failed:", error);
+        const status = document.getElementById("accountStatus");
+        if (status) status.textContent = "Sync connection problem — retry from the menu";
+      }), 0);
+    }
+  }
   if (event === "SIGNED_OUT") {
     setTimeout(async () => {
       cloudReady = false;
