@@ -1460,35 +1460,51 @@ function syncComparable(item) {
 }
 
 function syncJson(item) {
-  return JSON.stringify(syncComparable(item));
+  return stableSyncStringify(syncComparable(item));
+}
+
+// JSON object key order and conflict-variant order must not affect whether
+// two devices consider the same tracker data to be different.
+function stableSyncStringify(value) {
+  if (Array.isArray(value)) return `[${value.map(stableSyncStringify).join(",")}]`;
+  if (value && typeof value === "object") {
+    return `{${Object.keys(value).sort().map(key => `${JSON.stringify(key)}:${stableSyncStringify(value[key])}`).join(",")}}`;
+  }
+  return JSON.stringify(value);
+}
+
+function syncDataStringify(value) {
+  return stableSyncStringify(value);
+}
+
+// Cloud updates must refresh the app's in-memory collections as well as
+// localStorage. Reloading the whole page during realtime sync causes a loop.
+function applyCloudDataToApp(data) {
+  entries = Array.isArray(data?.["ellodi-care-tracker-v1"]) ? data["ellodi-care-tracker-v1"] : [];
+  foods = Array.isArray(data?.["ellodi-food-library-v1"]) ? data["ellodi-food-library-v1"] : [];
+  plannedTrials = Array.isArray(data?.["ellodi-weekly-plans-v1"]) ? data["ellodi-weekly-plans-v1"] : [];
+  medicationSchedules = Array.isArray(data?.["ellodi-medication-schedules-v1"]) ? data["ellodi-medication-schedules-v1"] : [];
+  activeBottle = data?.["ellodi-active-bottle-v1"] ?? null;
+  renderAll();
 }
 
 function mergeCloudArray(localItems, cloudItems) {
   const merged = new Map();
   const addConflictVariants = (winner, ...sources) => {
-    const bySignature = new Map();
+    const variants = [];
     const add = value => {
       if (!value || typeof value !== "object") return;
       const clean = { ...value };
       delete clean._syncConflictVariants;
       const signature = syncJson(clean);
-      const previous = bySignature.get(signature);
-      // Identical record content can carry different edit-time metadata.
-      // Keep the newest timestamp, with a stable tie-breaker, on every device.
-      if (!previous || (Date.parse(clean._syncUpdatedAt || "") || 0) >
-          (Date.parse(previous._syncUpdatedAt || "") || 0) ||
-          ((Date.parse(clean._syncUpdatedAt || "") || 0) ===
-           (Date.parse(previous._syncUpdatedAt || "") || 0) &&
-           JSON.stringify(clean).localeCompare(JSON.stringify(previous)) < 0)) {
-        bySignature.set(signature, clean);
-      }
+      if (!variants.some(v => syncJson(v) === signature)) variants.push(clean);
     };
     sources.forEach(source => {
       (source?._syncConflictVariants || []).forEach(add);
       add(source);
     });
-    const variants = [...bySignature.values()].sort((a, b) => syncJson(a).localeCompare(syncJson(b)));
     const result = { ...winner };
+    variants.sort((a, b) => syncJson(a).localeCompare(syncJson(b)));
     if (variants.length > 1) result._syncConflictVariants = variants;
     else delete result._syncConflictVariants;
     return result;
@@ -1512,9 +1528,7 @@ function mergeCloudArray(localItems, cloudItems) {
     const localStamp = Date.parse(localItem._syncUpdatedAt || "") || 0;
     const cloudStamp = Date.parse(cloudItem._syncUpdatedAt || "") || 0;
     if (syncJson(localItem) === syncJson(cloudItem)) {
-      const winner = localStamp > cloudStamp ? localItem :
-        cloudStamp > localStamp ? cloudItem :
-        JSON.stringify(localItem).localeCompare(JSON.stringify(cloudItem)) <= 0 ? localItem : cloudItem;
+      const winner = localStamp >= cloudStamp ? localItem : cloudItem;
       merged.set(mapKey, addConflictVariants(winner, localItem, cloudItem));
     } else if (localStamp && cloudStamp && localStamp !== cloudStamp) {
       merged.set(mapKey, localStamp > cloudStamp ? localItem : cloudItem);
@@ -1523,22 +1537,19 @@ function mergeCloudArray(localItems, cloudItems) {
     } else if (cloudStamp && !localStamp) {
       merged.set(mapKey, cloudItem);
     } else {
-      // When edit times are missing or tied, choose a stable winner rather
-      // than whichever copy happened to be called "cloud" on this device.
-      // Both versions remain available in the conflict review list.
-      const winner = syncJson(localItem).localeCompare(syncJson(cloudItem)) <= 0
-        ? localItem : cloudItem;
-      merged.set(mapKey, addConflictVariants(winner, cloudItem, localItem));
+      // Equal/missing timestamps cannot identify a winner. Choose the same
+      // winner on every device, while retaining both versions for review.
+      const localSignature = syncJson(localItem);
+      const cloudSignature = syncJson(cloudItem);
+      const winner = localSignature.localeCompare(cloudSignature) <= 0
+        ? localItem
+        : cloudItem;
+      merged.set(mapKey, addConflictVariants(winner, localItem, cloudItem));
     }
   });
-  // Array insertion order must not depend on which device supplied the cloud
-  // copy. Otherwise the same records can serialize differently on each phone,
-  // causing an endless Realtime -> merge -> save cycle.
-  return [...merged.values()].sort((a, b) => {
-    const aId = String(syncIdentity(a) ?? "");
-    const bId = String(syncIdentity(b) ?? "");
-    return aId.localeCompare(bId) || syncJson(a).localeCompare(syncJson(b));
-  });
+  return [...merged.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([, value]) => value);
 }
 
 function mergeTrackerData(localData, cloudData) {
@@ -1561,9 +1572,9 @@ function mergeTrackerData(localData, cloudData) {
         seen.add(signature);
         return true;
       }).sort((a, b) => {
-        const signature = item => typeof item === "object"
-          ? `${item.collectionKey}|${item.id}|${item.deletedAt}` : String(item);
-        return signature(a).localeCompare(signature(b));
+        const aa = typeof a === "object" ? `${a.collectionKey}|${a.id}|${a.deletedAt}` : String(a);
+        const bb = typeof b === "object" ? `${b.collectionKey}|${b.id}|${b.deletedAt}` : String(b);
+        return aa.localeCompare(bb);
       });
     } else {
       merged[key] = mergeCloudArray(localValue, cloudValue);
@@ -1596,11 +1607,6 @@ let familyRealtimeChannel = null;
 let cloudSaveInProgress = false;
 let cloudSaveAgain = false;
 let familySyncStarting = false;
-// Visible diagnostics: authentication, Realtime subscription, and cloud writes
-// are separate states and must not be represented by one "Signed in" label.
-let syncConnectionState = "not-connected";
-let syncSaveState = "not-saved-yet";
-let syncLastError = "";
 
 function updateAccountControls(user) {
   const status = document.getElementById("accountStatus");
@@ -1610,19 +1616,9 @@ function updateAccountControls(user) {
     const data = getLocalTrackerData();
     const conflictCount = CLOUD_KEYS.filter(key => Array.isArray(data[key]))
       .reduce((sum, key) => sum + data[key].filter(item => item && item._syncConflictVariants?.length > 1).length, 0);
-    const connectionLabel = ({
-      "not-connected": "Sync not connected",
-      connecting: "Connecting to live sync…",
-      connected: "Live sync connected",
-      error: "Live sync problem"
-    })[syncConnectionState] || "Sync status unknown";
-    const saveLabel = syncSaveState === "saved" ? " · Cloud saved" :
-      syncSaveState === "saving" ? " · Saving to cloud…" :
-      syncSaveState === "error" ? " · Cloud save failed" : "";
     status.textContent = user?.email
-      ? `Signed in: ${user.email} · ${connectionLabel}${saveLabel}${conflictCount ? ` · ${conflictCount} records need review` : ""}`
+      ? `Signed in: ${user.email}${conflictCount ? ` · ${conflictCount} record${conflictCount === 1 ? "" : "s"} need review` : ""}`
       : "Not signed in";
-    status.title = syncLastError || "Account and sync connection status";
   }
   if (loginButton) loginButton.hidden = !!user;
   if (logoutButton) logoutButton.hidden = !user;
@@ -1685,10 +1681,6 @@ document.getElementById("loginBtn")?.addEventListener("click", () => {
 async function startFamilyCloudSync(user) {
   if (passwordRecoveryMode || familySyncStarting) return;
   familySyncStarting = true;
-  syncConnectionState = "connecting";
-  syncSaveState = "not-saved-yet";
-  syncLastError = "";
-  updateAccountControls(user);
   const screen = showCloudScreen("Connecting to your family tracker...");
 
   const membership = await supabaseClient
@@ -1710,21 +1702,16 @@ async function startFamilyCloudSync(user) {
   if (result.error) throw result.error;
 
   const localData = getLocalTrackerData();
-  let reloadAfterInitialMerge = false;
 
   if (result.data?.data) {
     const merged = mergeTrackerData(localData, result.data.data);
-    const localChanged = JSON.stringify(merged) !== JSON.stringify(localData);
+    const localChanged = syncDataStringify(merged) !== syncDataStringify(localData);
     writeTrackerDataLocally(merged);
+    if (localChanged) applyCloudDataToApp(merged);
 
-    const cloudChanged = JSON.stringify(merged) !== JSON.stringify(result.data.data);
+    const cloudChanged = syncDataStringify(merged) !== syncDataStringify(result.data.data);
     cloudReady = true;
     if (cloudChanged) await saveTrackerToCloud();
-
-    // The app's arrays (entries, foods, plans, schedules) were loaded from
-    // localStorage before this async cloud merge. Reload once so the visible
-    // UI is initialized from the merged local data rather than stale arrays.
-    reloadAfterInitialMerge = localChanged;
   } else {
     const initialData = localData;
     const inserted = await supabaseClient.from("tracker_state").insert({
@@ -1740,6 +1727,7 @@ async function startFamilyCloudSync(user) {
       if (retry.error) throw retry.error;
       const merged = mergeTrackerData(getLocalTrackerData(), retry.data.data);
       writeTrackerDataLocally(merged);
+      applyCloudDataToApp(merged);
       cloudReady = true;
       await saveTrackerToCloud();
     } else {
@@ -1757,50 +1745,29 @@ async function startFamilyCloudSync(user) {
       if (!cloudReady || applyingCloudUpdate || !payload.new?.data) return;
       const local = getLocalTrackerData();
       const merged = mergeTrackerData(local, payload.new.data);
-      const localBefore = JSON.stringify(local);
-      const mergedText = JSON.stringify(merged);
-      const cloudText = JSON.stringify(payload.new.data);
+      const localBefore = syncDataStringify(local);
+      const mergedText = syncDataStringify(merged);
+      const cloudText = syncDataStringify(payload.new.data);
       if (mergedText !== localBefore) {
         applyingCloudUpdate = true;
         try { writeTrackerDataLocally(merged); }
         finally { applyingCloudUpdate = false; }
+        applyCloudDataToApp(merged);
       }
       if (mergedText !== cloudText) await saveTrackerToCloud();
-      if (mergedText !== localBefore) location.reload();
     })
-    .subscribe(status => {
-      console.log("Family tracker realtime:", status);
-      if (status === "SUBSCRIBED") {
-        syncConnectionState = "connected";
-        syncLastError = "";
-      } else if (["CHANNEL_ERROR", "TIMED_OUT", "CLOSED"].includes(status)) {
-        syncConnectionState = "error";
-        syncLastError = `Realtime subscription status: ${status}. The account is signed in, but live updates may not arrive.`;
-      } else {
-        syncConnectionState = "connecting";
-      }
-      updateAccountControls(user);
-    });
+    .subscribe(status => console.log("Family tracker realtime:", status));
 
   if (!passwordRecoveryMode) screen.remove();
   updateAccountControls(user);
   familySyncStarting = false;
 
-  // One-time reload after first cloud merge; on the next startup the local
-  // snapshot already matches the merged data, so this does not loop.
-  if (reloadAfterInitialMerge) {
-    location.reload();
-    return;
-  }
 }
 
 async function saveTrackerToCloud() {
   if (!cloudReady || !cloudFamilyId) return;
   if (cloudSaveInProgress) { cloudSaveAgain = true; return; }
   cloudSaveInProgress = true;
-  syncSaveState = "saving";
-  const savingStatus = document.getElementById("accountStatus");
-  if (savingStatus) savingStatus.textContent = "Saving changes to the family cloud…";
   try {
     // Optimistic concurrency: only write if the cloud row is still the exact
     // revision we just read. If another phone saves first, re-read and merge.
@@ -1811,15 +1778,12 @@ async function saveTrackerToCloud() {
 
       const localSnapshot = getLocalTrackerData();
       const merged = mergeTrackerData(localSnapshot, latest.data.data);
-      const mergedText = JSON.stringify(merged);
-      const cloudText = JSON.stringify(latest.data.data || {});
+      const mergedText = syncDataStringify(merged);
+      const cloudText = syncDataStringify(latest.data.data || {});
       if (mergedText === cloudText) {
-        const localChanged = mergedText !== JSON.stringify(localSnapshot);
+        const localChanged = mergedText !== syncDataStringify(localSnapshot);
         writeTrackerDataLocally(merged);
-        syncSaveState = "saved";
-        syncLastError = "";
-        updateAccountControls((await supabaseClient.auth.getUser()).data?.user || null);
-        if (localChanged) location.reload();
+        if (localChanged) applyCloudDataToApp(merged);
         return;
       }
 
@@ -1834,12 +1798,9 @@ async function saveTrackerToCloud() {
       const saved = await update.select("updated_at").maybeSingle();
       if (saved.error) throw saved.error;
       if (saved.data) {
-        const localChanged = mergedText !== JSON.stringify(localSnapshot);
+        const localChanged = mergedText !== syncDataStringify(localSnapshot);
         writeTrackerDataLocally(merged);
-        syncSaveState = "saved";
-        syncLastError = "";
-        updateAccountControls((await supabaseClient.auth.getUser()).data?.user || null);
-        if (localChanged) location.reload();
+        if (localChanged) applyCloudDataToApp(merged);
         return;
       }
       await new Promise(resolve => setTimeout(resolve, Math.min(100 * (attempt + 1), 700)));
@@ -1847,17 +1808,10 @@ async function saveTrackerToCloud() {
     throw new Error("The tracker is receiving changes from both devices. Save was paused after repeated conflicts; please leave the app open and try again.");
   } catch (error) {
     console.error("Tracker cloud save failed:", error);
-    syncSaveState = "error";
-    syncLastError = error?.message || String(error);
     const status = document.getElementById("accountStatus");
-    if (status) {
-      status.textContent = "Cloud save failed — this change is only on this device";
-      status.title = syncLastError;
-    }
+    if (status) status.textContent = "Sync problem — changes are still saved on this device";
   } finally {
     cloudSaveInProgress = false;
-    const session = await supabaseClient.auth.getSession();
-    updateAccountControls(session.data?.session?.user || null);
     if (cloudSaveAgain) {
       cloudSaveAgain = false;
       queueCloudSave();
