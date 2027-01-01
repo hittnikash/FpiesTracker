@@ -593,6 +593,23 @@ body .app-shell > header.topbar > div:first-child {
   }
 }
 
+
+.sync-review-card{display:block;padding:15px;border:1px solid #e5ebe4;border-radius:13px;background:#fffefa;margin-bottom:10px}
+.sync-review-card summary{cursor:pointer;list-style:none;display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.sync-review-card summary::-webkit-details-marker{display:none}
+.sync-review-card summary b{font-size:13px;color:#315d59}
+.sync-review-card summary small{display:block;color:#7c8981;font-size:10px;margin-top:4px;line-height:1.5}
+.sync-review-count{font-size:10px;font-weight:700;color:#8a684d;background:#f7efe7;border-radius:20px;padding:5px 8px;white-space:nowrap}
+.sync-review-diff{margin-top:13px;border-top:1px solid #edf0ed;padding-top:10px}
+.sync-review-diff h4{font-size:11px;margin:10px 0 6px;color:#52685c}
+.sync-review-diff ul{margin:0;padding-left:18px}
+.sync-review-diff li{font-size:11px;line-height:1.55;color:#64736a;margin:4px 0;overflow-wrap:anywhere}
+.sync-review-versions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.sync-review-version{min-width:0;background:#f7f9f6;border:1px solid #e8eee8;border-radius:10px;padding:10px}
+.sync-review-version b{font-size:10px;color:#47675a}
+.sync-review-version pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto;font-size:10px;line-height:1.45;color:#66746b;margin:7px 0 0}
+@media(max-width:600px){.sync-review-versions{grid-template-columns:1fr}}
+
 </style>
   <script src= "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
@@ -634,6 +651,7 @@ body .app-shell > header.topbar > div:first-child {
       <button class="nav-tab" data-tab="bowel">Bowel movements</button>
       <button class="nav-tab" data-tab="medications">Medications</button>
       <button class="nav-tab" data-tab="doctor">Doctor report</button>
+      <button class="nav-tab" data-tab="sync-review">Sync review <span id="syncReviewNavCount"></span></button>
     </nav>
 
     <main>
@@ -790,6 +808,11 @@ body .app-shell > header.topbar > div:first-child {
         </div>
         <div id="doctorReport" class="report-output"><div class="empty-state">Choose a date range and generate a report.</div></div>
       </section>
+      <section class="page" id="page-sync-review">
+        <div class="section-title"><div><p class="eyebrow">FAMILY SYNC</p><h2>Sync review</h2><p class="muted">Compare versions of records that differ between devices. Nothing on this page is changed or deleted.</p></div><button class="button button-secondary" id="refreshSyncReview" type="button">Refresh list</button></div>
+        <div class="notice"><b>Read-only review:</b> These are preserved versions from the sync merge. This page does not choose a winner, approve, delete, or overwrite any record.</div>
+        <div class="panel"><div class="panel-heading"><h3 id="syncReviewSummary">Checking for records…</h3><span class="soft-tag">Read only</span></div><div id="syncReviewList" class="record-list"><div class="empty-state">Loading conflict records…</div></div></div>
+      </section>
     </main>
     <nav class="mobile-bottom-nav" aria-label="Mobile navigation">
       <button class="mobile-nav-item active" data-mobile-tab="overview"><span aria-hidden="true">⌂</span><small>Today</small></button>
@@ -805,6 +828,7 @@ body .app-shell > header.topbar > div:first-child {
       <button data-mobile-tab="medications">Medications</button>
       <button data-mobile-tab="symptoms">Symptom Journal</button>
       <button data-mobile-tab="doctor">Doctor report</button>
+      <button data-mobile-tab="sync-review">Sync review</button>
     </div>
     <button class="floating-bottle-button" id="floatingBottleAction" type="button" aria-label="Start bottle feed">＋ <span id="floatingBottleLabel">Bottle</span></button>
     <footer><span>Ellodi's private care journal</span><span>Private on this device · Back up regularly</span></footer>
@@ -1327,11 +1351,13 @@ function setTab(tab){
     document.querySelectorAll(".mobile-nav-item[data-mobile-tab]").forEach(b=>b.classList.toggle("active",b.dataset.mobileTab===tab || (b.dataset.mobileTab==="reactions" && tab==="reactions")));
     const moreBtn=$("mobileMoreBtn");if(moreBtn)moreBtn.classList.toggle("active",["food","bottles","bowel","medications","doctor","symptoms"].includes(tab));
     const menu=$("mobileMoreMenu"); if(menu) menu.hidden=true;
+    if(tab==="sync-review") renderSyncReview();
     window.scrollTo({top:0,behavior:"smooth"});
   }
   document.querySelectorAll(".nav-tab").forEach(b=>b.addEventListener("click",()=>setTab(b.dataset.tab)));
   document.querySelectorAll("[data-mobile-tab]").forEach(b=>b.addEventListener("click",()=>setTab(b.dataset.mobileTab)));
   $("mobileMoreBtn")?.addEventListener("click",()=>{const menu=$("mobileMoreMenu");menu.hidden=!menu.hidden;});
+  $("refreshSyncReview")?.addEventListener("click",renderSyncReview);
   document.querySelectorAll("[data-open-type]").forEach(b=>b.addEventListener("click",()=>openForm(b.dataset.openType)));
   $("addEntryTop").addEventListener("click",()=>openForm("food"));$("addEntryOverview").addEventListener("click",()=>openForm("food"));
   document.querySelectorAll(".period-button").forEach(b=>b.addEventListener("click",()=>{period=b.dataset.period;renderAll();}));
@@ -1608,6 +1634,78 @@ let cloudSaveInProgress = false;
 let cloudSaveAgain = false;
 let familySyncStarting = false;
 
+function escapeSyncHtml(value) {
+  return String(value ?? "").replace(/[&<>\"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
+}
+function syncReviewCollectionLabel(key) {
+  return ({
+    "ellodi-care-tracker-v1":"Care journal",
+    "ellodi-food-library-v1":"Food library",
+    "ellodi-weekly-plans-v1":"Weekly food planner",
+    "ellodi-medication-schedules-v1":"Medication schedules"
+  })[key] || key;
+}
+function syncReviewRecordLabel(key, item) {
+  if (key === "ellodi-care-tracker-v1") {
+    const types = {food:"Food / feed",bottle:"Bottle feed",reaction:"Reaction / symptom",bm:"Bowel movement",med:"Medication"};
+    return types[item.type] || item.type || "Care entry";
+  }
+  if (key === "ellodi-food-library-v1") return item.name || item.food || item.foodName || "Food record";
+  if (key === "ellodi-weekly-plans-v1") return item.name || item.food || "Planned food";
+  if (key === "ellodi-medication-schedules-v1") return item.name || item.medName || "Medication schedule";
+  return "Tracker record";
+}
+function syncReviewWhen(item) {
+  const date = item.date || item.scheduledDate || item.createdAt || "";
+  const time = item.time || item.scheduledTime || "";
+  return [date,time].filter(Boolean).join(" · ") || item._syncUpdatedAt || "Date/time not recorded";
+}
+function syncReviewValue(value) {
+  if (value === undefined) return "(not present)";
+  if (value === null) return "null";
+  if (typeof value === "object") return stableSyncStringify(value);
+  return String(value);
+}
+function syncReviewChangedFields(a,b) {
+  const keys = [...new Set([...Object.keys(a || {}),...Object.keys(b || {})])]
+    .filter(k => k !== "_syncUpdatedAt" && k !== "_syncConflictVariants")
+    .sort();
+  return keys.filter(k => stableSyncStringify(a?.[k]) !== stableSyncStringify(b?.[k]));
+}
+function renderSyncReview() {
+  const list = document.getElementById("syncReviewList");
+  const summary = document.getElementById("syncReviewSummary");
+  const navCount = document.getElementById("syncReviewNavCount");
+  if (!list || !summary) return;
+  const data = getLocalTrackerData();
+  const conflicts = [];
+  for (const key of CLOUD_KEYS) {
+    if (!Array.isArray(data[key])) continue;
+    data[key].forEach(item => {
+      if (item && Array.isArray(item._syncConflictVariants) && item._syncConflictVariants.length > 1) {
+        conflicts.push({key,item,variants:item._syncConflictVariants});
+      }
+    });
+  }
+  conflicts.sort((a,b) => `${a.key}|${syncIdentity(a.item)}`.localeCompare(`${b.key}|${syncIdentity(b.item)}`));
+  const count = conflicts.length;
+  summary.textContent = count ? `${count} record${count===1?"":"s"} need review` : "No unresolved sync conflicts";
+  if (navCount) navCount.textContent = count ? `(${count})` : "";
+  if (!count) {
+    list.innerHTML = '<div class="empty-state">There are no records currently marked for sync review.</div>';
+    return;
+  }
+  list.innerHTML = conflicts.map(({key,item,variants},index) => {
+    const label = syncReviewRecordLabel(key,item);
+    const changed = syncReviewChangedFields(variants[0],variants[1]);
+    const changesHtml = changed.length
+      ? `<h4>Fields that differ</h4><ul>${changed.map(field => `<li><b>${escapeSyncHtml(field)}:</b> Version A: ${escapeSyncHtml(syncReviewValue(variants[0]?.[field]))}<br>Version B: ${escapeSyncHtml(syncReviewValue(variants[1]?.[field]))}</li>`).join("")}</ul>`
+      : '<p class="small muted">The preserved versions differ only in metadata or nested conflict history.</p>';
+    const versionsHtml = variants.map((variant,i) => `<div class="sync-review-version"><b>Preserved version ${i+1}</b><pre>${escapeSyncHtml(JSON.stringify(variant,null,2))}</pre></div>`).join("");
+    return `<details class="sync-review-card"><summary><span><b>${escapeSyncHtml(index+1)}. ${escapeSyncHtml(label)}</b><small>${escapeSyncHtml(syncReviewCollectionLabel(key))} · ${escapeSyncHtml(syncReviewWhen(item))} · ID ${escapeSyncHtml(syncIdentity(item) || "unknown")}</small></span><span class="sync-review-count">${variants.length} versions</span></summary><div class="sync-review-diff">${changesHtml}<h4>Full preserved versions</h4><div class="sync-review-versions">${versionsHtml}</div></div></details>`;
+  }).join("");
+}
+
 function updateAccountControls(user) {
   const status = document.getElementById("accountStatus");
   const loginButton = document.getElementById("loginBtn");
@@ -1622,6 +1720,7 @@ function updateAccountControls(user) {
   }
   if (loginButton) loginButton.hidden = !!user;
   if (logoutButton) logoutButton.hidden = !user;
+  renderSyncReview();
 }
 
 function attachLoginForm() {
