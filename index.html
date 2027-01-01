@@ -919,29 +919,20 @@ const supabaseClient = window.supabase.createClient(
     $("medCount").textContent=list.filter(e=>e.type==="med").length;
     const todaysBottles=entries.filter(e=>e.type==="bottle"&&e.date===anchor&&e.endTime);
     const totalMl=todaysBottles.reduce((sum,e)=>sum+(Number(e.amountConsumed)||0),0);
-    const lastCompletedBottle = entries
-  .filter(e => e.type === "bottle" && e.endTime)
-  .sort((a, b) => {
-    const aEnd = `${a.endDate || a.date}T${a.endTime}`;
-    const bEnd = `${b.endDate || b.date}T${b.endTime}`;
-    return bEnd.localeCompare(aEnd);
-  })[0];
+    // Keep the "Last finished" value consistent with the feed count and
+    // milk total, which are scoped to the currently selected day.
+    const lastCompletedBottle = [...todaysBottles].sort((a, b) => {
+      const aEnd = `${a.endDate || a.date}T${a.endTime}`;
+      const bEnd = `${b.endDate || b.date}T${b.endTime}`;
+      return bEnd.localeCompare(aEnd);
+    })[0];
 
-const lastBottleFeedLabel = $("lastBottleFeed");
-
-if (lastBottleFeedLabel) {
-  if (lastCompletedBottle) {
-    const finishDate = lastCompletedBottle.endDate || lastCompletedBottle.date;
-    const finishText = prettyTime(lastCompletedBottle.endTime);
-
-    lastBottleFeedLabel.textContent =
-      finishDate === today()
-        ? `Last finished: ${finishText}`
-        : `Last finished: ${prettyDate(finishDate)} · ${finishText}`;
-  } else {
-    lastBottleFeedLabel.textContent = "No completed feeds yet";
-  }
-}
+    const lastBottleFeedLabel = $("lastBottleFeed");
+    if (lastBottleFeedLabel) {
+      lastBottleFeedLabel.textContent = lastCompletedBottle
+        ? `Last finished: ${prettyTime(lastCompletedBottle.endTime)}`
+        : "No completed feeds yet";
+    }
     const bottleCountLabel=$("bottleCountCard")?.querySelector(".stat-label");if(bottleCountLabel)bottleCountLabel.textContent=anchor===today()?"Bottle feeds today":`Bottle feeds · ${prettyDate(anchor)}`;
     const bottleVolumeLabel=$("bottleVolumeCard")?.querySelector(".stat-label");if(bottleVolumeLabel)bottleVolumeLabel.textContent=anchor===today()?"Milk consumed today":`Milk consumed · ${prettyDate(anchor)}`;
     $("bottleCount").textContent=todaysBottles.length;$("bottleVolume").textContent=`${Math.round(totalMl)} mL`;$("bottleOunces").textContent=`${(totalMl/29.5735).toFixed(1)} oz · tap to view`;
