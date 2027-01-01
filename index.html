@@ -1466,22 +1466,28 @@ function syncJson(item) {
 function mergeCloudArray(localItems, cloudItems) {
   const merged = new Map();
   const addConflictVariants = (winner, ...sources) => {
-    const variants = [];
+    const bySignature = new Map();
     const add = value => {
       if (!value || typeof value !== "object") return;
       const clean = { ...value };
       delete clean._syncConflictVariants;
       const signature = syncJson(clean);
-      if (!variants.some(v => syncJson(v) === signature)) variants.push(clean);
+      const previous = bySignature.get(signature);
+      // Identical record content can carry different edit-time metadata.
+      // Keep the newest timestamp, with a stable tie-breaker, on every device.
+      if (!previous || (Date.parse(clean._syncUpdatedAt || "") || 0) >
+          (Date.parse(previous._syncUpdatedAt || "") || 0) ||
+          ((Date.parse(clean._syncUpdatedAt || "") || 0) ===
+           (Date.parse(previous._syncUpdatedAt || "") || 0) &&
+           JSON.stringify(clean).localeCompare(JSON.stringify(previous)) < 0)) {
+        bySignature.set(signature, clean);
+      }
     };
     sources.forEach(source => {
       (source?._syncConflictVariants || []).forEach(add);
       add(source);
     });
-    // Keep conflict variants in a deterministic order on every device.
-    // Without this, two phones holding the same variants in different orders
-    // can repeatedly rewrite tracker_state and trigger each other's Realtime saves.
-    variants.sort((a, b) => syncJson(a).localeCompare(syncJson(b)));
+    const variants = [...bySignature.values()].sort((a, b) => syncJson(a).localeCompare(syncJson(b)));
     const result = { ...winner };
     if (variants.length > 1) result._syncConflictVariants = variants;
     else delete result._syncConflictVariants;
@@ -1506,7 +1512,9 @@ function mergeCloudArray(localItems, cloudItems) {
     const localStamp = Date.parse(localItem._syncUpdatedAt || "") || 0;
     const cloudStamp = Date.parse(cloudItem._syncUpdatedAt || "") || 0;
     if (syncJson(localItem) === syncJson(cloudItem)) {
-      const winner = localStamp >= cloudStamp ? localItem : cloudItem;
+      const winner = localStamp > cloudStamp ? localItem :
+        cloudStamp > localStamp ? cloudItem :
+        JSON.stringify(localItem).localeCompare(JSON.stringify(cloudItem)) <= 0 ? localItem : cloudItem;
       merged.set(mapKey, addConflictVariants(winner, localItem, cloudItem));
     } else if (localStamp && cloudStamp && localStamp !== cloudStamp) {
       merged.set(mapKey, localStamp > cloudStamp ? localItem : cloudItem);
@@ -1515,12 +1523,22 @@ function mergeCloudArray(localItems, cloudItems) {
     } else if (cloudStamp && !localStamp) {
       merged.set(mapKey, cloudItem);
     } else {
-      // Legacy records have no trustworthy edit time. Keep the cloud copy
-      // visible, but retain BOTH versions so an old conflict is not erased.
-      merged.set(mapKey, addConflictVariants(cloudItem, cloudItem, localItem));
+      // When edit times are missing or tied, choose a stable winner rather
+      // than whichever copy happened to be called "cloud" on this device.
+      // Both versions remain available in the conflict review list.
+      const winner = syncJson(localItem).localeCompare(syncJson(cloudItem)) <= 0
+        ? localItem : cloudItem;
+      merged.set(mapKey, addConflictVariants(winner, cloudItem, localItem));
     }
   });
-  return [...merged.values()];
+  // Array insertion order must not depend on which device supplied the cloud
+  // copy. Otherwise the same records can serialize differently on each phone,
+  // causing an endless Realtime -> merge -> save cycle.
+  return [...merged.values()].sort((a, b) => {
+    const aId = String(syncIdentity(a) ?? "");
+    const bId = String(syncIdentity(b) ?? "");
+    return aId.localeCompare(bId) || syncJson(a).localeCompare(syncJson(b));
+  });
 }
 
 function mergeTrackerData(localData, cloudData) {
@@ -1542,6 +1560,10 @@ function mergeTrackerData(localData, cloudData) {
         if (seen.has(signature)) return false;
         seen.add(signature);
         return true;
+      }).sort((a, b) => {
+        const signature = item => typeof item === "object"
+          ? `${item.collectionKey}|${item.id}|${item.deletedAt}` : String(item);
+        return signature(a).localeCompare(signature(b));
       });
     } else {
       merged[key] = mergeCloudArray(localValue, cloudValue);
